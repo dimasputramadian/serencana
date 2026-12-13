@@ -1,0 +1,69 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing output (keep docs/evidence for reviewed screenshots)
+/coverage
+/playwright-report
+/blob-report
+/test-results
+
+# next.js
+/.next/
+/out/
+/turbo
+
+# production build output
+/build
+/dist
+
+# environment files (placeholders only are committed)
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# local databases and caches
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+.pnpm-store
+.eslintcache
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE / editor temporary files
+.idea/
+.vscode/
+*.swp
+*.swo
+*.iml
+.history/
+
+# local temporary workspace (redirected TEMP for constrained environments)
+/.tmp/
