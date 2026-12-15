@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { ErrorState } from "@/components/ui/error-state";
+import { useI18n } from "@/lib/i18n/context";
 
 export default function GlobalError({
   reset,
@@ -9,14 +10,15 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-md">
         <ErrorState
-          title="Terjadi gangguan aplikasi"
-          description="Halaman mengalami kendala tak terduga. Anda dapat mencoba memuat ulang tampilan ini."
+          title={t("appError")}
+          description={t("appErrorDesc")}
           onRetry={reset}
-          retryLabel="Muat ulang"
+          retryLabel={t("retry")}
         />
       </div>
     </main>

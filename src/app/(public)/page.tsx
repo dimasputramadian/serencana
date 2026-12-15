@@ -17,46 +17,44 @@ import {
 } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ServiceWorkerRegistrar } from "@/components/providers/sw-registrar";
+import { getRequestLocale } from "@/lib/i18n/server";
+import { t } from "@/lib/i18n/messages";
 
 const PLANNED_CAPABILITIES = [
   {
-    title: "Collaborative Workspace",
+    titleKey: "plannedWorkspaceTitle",
     phase: "Phase 03",
-    description:
-      "Ruang kerja terisolasi per kegiatan dengan peran Owner, Admin, Member, dan Viewer serta undangan privat.",
+    descriptionKey: "plannedWorkspace",
     icon: FolderKanban,
   },
   {
-    title: "Kanban Task Management",
+    titleKey: "plannedKanbanTitle",
     phase: "Phase 04–05",
-    description:
-      "Papan tugas dengan kolom kustom, urutan persisten, checklist, komentar, dan lampiran privat.",
+    descriptionKey: "plannedKanban",
     icon: KanbanSquare,
   },
   {
-    title: "Logistics Management",
+    titleKey: "plannedLogisticsTitle",
     phase: "Phase 07",
-    description:
-      "Daftar perlengkapan bersama dengan PIC, jumlah, status kesiapan, dan tautan ke pengeluaran.",
+    descriptionKey: "plannedLogistics",
     icon: PackageCheck,
   },
   {
-    title: "Shared Expenses & Settlement",
+    titleKey: "plannedFinanceTitle",
     phase: "Phase 08–09",
-    description:
-      "Catat pengeluaran integer IDR, bagi rata/bobot/eksak, dan konfirmasi pelunasan oleh penerima.",
+    descriptionKey: "plannedFinance",
     icon: ReceiptText,
   },
   {
-    title: "Offline-First Collaboration",
+    titleKey: "plannedOfflineTitle",
     phase: "Phase 06–10",
-    description:
-      "Penyimpanan lokal IndexedDB per akun dengan outbox persisten, idempotensi server, dan resolusi konflik.",
+    descriptionKey: "plannedOffline",
     icon: WifiOff,
   },
 ] as const;
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const locale = await getRequestLocale();
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <ServiceWorkerRegistrar />
@@ -66,35 +64,31 @@ export default function LandingPage() {
         <section aria-labelledby="hero-title" className="max-w-3xl">
           <div className="mb-5 flex flex-wrap items-center gap-2">
             <Badge variant="gold">Plan. Work. Split. Together.</Badge>
-            <Badge variant="info">Phase 01 · Project Foundation</Badge>
+            <Badge variant="info">{t(locale, "phase02")}</Badge>
           </div>
 
           <h1
             id="hero-title"
             className="font-serif text-[42px] font-semibold leading-[1.08] tracking-tight text-foreground sm:text-6xl"
           >
-            Banyak kepala.{" "}
-            <span className="italic text-primary">Satu rencana.</span>
+            {locale === "id" ? "Banyak kepala." : "Many minds."}{" "}
+            <span className="italic text-primary">{locale === "id" ? "Satu rencana." : "One plan."}</span>
           </h1>
 
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-secondary-foreground sm:text-lg">
-            Rencanakan kegiatan, bagi tanggung jawab, dan kelola pengeluaran
-            bersama dalam satu ruang kolaborasi.
+            {t(locale, "publicIntro")}
           </p>
         </section>
 
         <section
           id="status-fase"
-          aria-label="Status implementasi saat ini"
+          aria-label={t(locale, "statusLabel")}
           className="mt-10"
         >
           <Alert variant="info">
-            <AlertTitle>Tahap Fondasi Aktif (Phase 01)</AlertTitle>
+            <AlertTitle>{t(locale, "publicStatus")}</AlertTitle>
             <AlertDescription>
-              Halaman ini menampilkan fondasi sistem desain Warm Dark Editorial,
-              dukungan tema gelap/terang/sistem, dan kerangka teknis awal. Modul
-              autentikasi, workspace, Kanban, logistik, dan keuangan akan
-              dibangun bertahap pada fase berikutnya.
+              {t(locale, "publicStatusDesc")}
             </AlertDescription>
           </Alert>
         </section>
@@ -110,10 +104,10 @@ export default function LandingPage() {
                 id="capabilities-heading"
                 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
               >
-                Kapabilitas yang Direncanakan
+                {t(locale, "plannedCapabilities")}
               </h2>
               <p className="mt-1 text-sm text-secondary-foreground">
-                Dirancang bertahap sesuai peta jalan pengembangan Serencana.
+                {t(locale, "plannedCapabilitiesDesc")}
               </p>
             </div>
           </div>
@@ -122,18 +116,18 @@ export default function LandingPage() {
             {PLANNED_CAPABILITIES.map((item) => {
               const Icon = item.icon;
               return (
-                <Card key={item.title} className="flex flex-col justify-between">
+                <Card key={item.titleKey} className="flex flex-col justify-between">
                   <CardHeader>
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <div className="flex h-10 w-10 items-center justify-center rounded-[6px] bg-surface-raised text-primary">
                         <Icon aria-hidden="true" className="h-5 w-5" />
                       </div>
-                      <Badge variant="default">{item.phase} · Terjadwal</Badge>
+                      <Badge variant="default">{item.phase.replace("Phase", t(locale,"phaseLabel"))} · {t(locale, "scheduled")}</Badge>
                     </div>
-                    <CardTitle>{item.title}</CardTitle>
+                    <CardTitle>{t(locale,item.titleKey)}</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <CardDescription>{item.description}</CardDescription>
+                    <CardDescription>{t(locale, item.descriptionKey)}</CardDescription>
                   </CardContent>
                 </Card>
               );

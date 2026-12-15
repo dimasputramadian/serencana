@@ -6,6 +6,9 @@ import { useTheme } from "next-themes";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { makeQueryClient } from "@/lib/query/query-client";
+import { AccountSessionBridge } from "./account-session-bridge";
+import { LocaleContext } from "@/lib/i18n/context";
+import type { Locale } from "@/lib/i18n/messages";
 
 function ThemeColorSync() {
   const { resolvedTheme } = useTheme();
@@ -18,10 +21,10 @@ function ThemeColorSync() {
   return null;
 }
 
-export function AppProviders({ children }: { children: React.ReactNode }) {
+export function AppProviders({ children, locale }: { children: React.ReactNode; locale: Locale }) {
   const [queryClient] = React.useState(() => makeQueryClient());
 
-  return (
+  return <LocaleContext.Provider value={locale}>
     <NextThemesProvider
       attribute="data-theme"
       defaultTheme="dark"
@@ -30,8 +33,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     >
       <ThemeColorSync />
       <QueryClientProvider client={queryClient}>
+        <AccountSessionBridge />
         <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
       </QueryClientProvider>
     </NextThemesProvider>
-  );
+  </LocaleContext.Provider>;
 }

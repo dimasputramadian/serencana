@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  experimental: {
+    serverActions: { bodySizeLimit: "3mb" }, // Avatar validation enforces 2 MB of actual image bytes.
+  },
   turbopack: {
     rules: {
       "*.css": {

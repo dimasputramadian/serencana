@@ -5,7 +5,7 @@
 
 Serencana adalah aplikasi groupware kolaboratif *offline-capable* untuk merencanakan kegiatan, membagi tanggung jawab, mengelola logistik, mencatat pengeluaran bersama, dan menyelesaikan utang-piutang dalam satu ruang kerja. Produk menyatukan pekerjaan operasional dan keuangan bersama, bukan sekadar menambah modul.
 
-**Status rilis:** `v0.1.0` — Phase 01 Project Foundation, dibekukan (*release freeze*) pada 13 Desember 2026. Lihat [CHANGELOG.md](CHANGELOG.md) dan [PHASE_01_FREEZE.md](docs/phases/PHASE_01_FREEZE.md).
+**Status rilis:** `v0.2.0` — Phase 02 Authentication & Personal Account, dibekukan (*release freeze*) pada 15 Desember 2026. Verifikasi manual delivery email dan consent Google lulus; deployment belum dilakukan. Lihat [PHASE_02_FREEZE.md](docs/phases/PHASE_02_FREEZE.md), [SUPABASE_SETUP.md](docs/setup/SUPABASE_SETUP.md), [CHANGELOG.md](CHANGELOG.md), dan [PHASE_01_FREEZE.md](docs/phases/PHASE_01_FREEZE.md).
 
 ## Ikhtisar Produk
 
@@ -18,28 +18,29 @@ Serencana adalah aplikasi groupware kolaboratif *offline-capable* untuk merencan
 
 **Phase 01 — Project Foundation: selesai, direview, dan dibekukan sebagai `v0.1.0`.**
 
-Sudah tersedia di fondasi ini:
+**Phase 02 — Authentication & Personal Account: implementasi selesai dan kode dibekukan sebagai kandidat `v0.2.0`.**
 
-- Next.js App Router dengan TypeScript strict, Tailwind CSS, dan ESLint.
-- Sistem desain **Warm Dark Editorial**: token semantik terang/gelap, tema Sistem, tipografi Fraunces / DM Sans / IBM Plex Mono yang dibundel lokal.
-- Komponen UI dasar dan halaman publik `/` serta health endpoint `/api/health`.
-- Validasi environment bertipe (Zod), batas klien Supabase (`browser`, `server`, `admin` server-only).
-- Fondasi IndexedDB/Dexie per akun dan outbox persisten (belum ada sinkronisasi server).
-- Fondasi PWA: manifest, ikon provisional, offline fallback publik, Service Worker produksi yang hanya menyimpan aset statis.
-- Harness pengujian Vitest + React Testing Library + `fake-indexeddb`, Playwright + Axe, dan CI baseline GitHub Actions.
+Sudah tersedia:
+
+- Fondasi Next.js App Router dengan TypeScript strict, Tailwind CSS, ESLint, sistem desain **Warm Dark Editorial**, halaman publik, `/api/health`, PWA shell aman, dan harness Vitest/Playwright.
+- Registrasi, verifikasi email, login email, Google OAuth, logout, lupa/reset kata sandi, dan proteksi rute pribadi dengan Supabase Auth + `@supabase/ssr`.
+- Profil nama/avatar privat, preferensi bahasa `id`/`en`, tema `light`/`dark`/`system`, zona waktu, dan onboarding lima langkah.
+- Dashboard pribadi dengan keadaan kosong yang jujur (workspace dijadwalkan Phase 03), pengaturan keamanan kata sandi, dan ekspor data akun.
+- RLS dan column grants untuk `profiles`/`user_preferences`, bucket avatar privat, serta lifecycle IndexedDB per akun dengan peringatan outbox saat logout/pergantian akun.
+- Lokalisasi Indonesia/Inggris, pemulihan tema sebelum interaksi, fallback offline sesuai locale, dan cache Service Worker yang tidak menyimpan halaman privat.
 
 Belum tersedia (fase berikutnya, belum dimulai):
 
 | Kebutuhan | Fase |
 |---|---|
-| Autentikasi, profil, preferensi, lifecycle penyimpanan lokal per akun | Phase 02 |
 | Workspace, keanggotaan, undangan, peran | Phase 03 |
 | Kanban, kolaborasi tugas, logistik | Phase 04–05, 07 |
 | Realtime, offline sync penuh, outbox processor | Phase 06 |
 | Pengeluaran, split engine, settlement | Phase 08–09 |
 | Hardening, beta, modul produktivitas | Phase 10+ |
+| Penghapusan akun dengan guard workspace/keuangan (AUTH-07) | Phase 10, ditunda oleh ADR-013 |
 
-**Bahasa:** antarmuka publik saat ini hanya Bahasa Indonesia. Penerjemahan Inggris penuh dan pengalih bahasa ditunda ke Phase 02 berdasarkan keputusan review Phase 01 (lihat [ADR-012](docs/adr/ADR-012-timezone-and-localization.md) dan [PHASE_01_FREEZE.md](docs/phases/PHASE_01_FREEZE.md)).
+**Bahasa:** antarmuka mendukung Bahasa Indonesia (default) dan Inggris, termasuk pengalih bahasa dan preferensi akun tersimpan. Lihat [ADR-012](docs/adr/ADR-012-timezone-and-localization.md).
 
 ## Stack Teknologi
 

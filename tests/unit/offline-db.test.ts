@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   getAccountDbName,
   getAccountLocalDb,
+  closeAccountLocalDb,
   purgeAccountLocalDb,
 } from "@/lib/offline/db";
 import {
@@ -29,7 +30,7 @@ describe("Account-scoped IndexedDB and Outbox foundation", () => {
     expect(() => getAccountDbName("a/b")).toThrow("valid UUID");
   });
 
-  it("persists durable outbox operations isolated by account and purges on logout", async () => {
+  it("keeps pending work isolated across account handle closure and purges only on explicit request", async () => {
     const opA = await enqueueOutboxOperation({
       operationId,
       accountId: accountA,
@@ -49,6 +50,9 @@ describe("Account-scoped IndexedDB and Outbox foundation", () => {
     const listB = await listPendingOutboxOperations(accountB);
     expect(listA).toHaveLength(1);
     expect(listB).toHaveLength(0);
+
+    closeAccountLocalDb(accountA);
+    expect(await listPendingOutboxOperations(accountA)).toHaveLength(1);
 
     await purgeAccountLocalDb(accountA);
     const dbAfterPurge = getAccountLocalDb(accountA);

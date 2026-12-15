@@ -39,6 +39,16 @@ export class SerencanaLocalDb extends Dexie {
 
 const dbInstances = new Map<string, SerencanaLocalDb>();
 
+/** Closes an account handle while retaining its durable database for recovery. */
+export function closeAccountLocalDb(accountId: string): void {
+  const dbName = getAccountDbName(accountId);
+  const existing = dbInstances.get(dbName);
+  if (existing) {
+    existing.close();
+    dbInstances.delete(dbName);
+  }
+}
+
 /**
  * Returns an account-scoped Dexie instance, or null when running on the server
  * or in a browser environment without IndexedDB support.
@@ -67,10 +77,6 @@ export async function purgeAccountLocalDb(accountId: string): Promise<void> {
   }
 
   const dbName = getAccountDbName(accountId);
-  const existing = dbInstances.get(dbName);
-  if (existing) {
-    existing.close();
-    dbInstances.delete(dbName);
-  }
+  closeAccountLocalDb(accountId);
   await Dexie.delete(dbName);
 }

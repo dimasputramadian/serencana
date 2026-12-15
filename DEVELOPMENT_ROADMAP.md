@@ -37,6 +37,8 @@ Initialize Next.js App Router with TypeScript, Tailwind, shared UI primitives, t
 Gate: clean install/build, health/landing renders, theme and locale deterministic, test harness works, no secret in client bundle. Do not create all 33 tables.
 
 ### Phase 02 — Authentication and profile
+
+**Status (15 December 2026):** implementation complete, frozen, and released as `v0.2.0` on the feature branch. Development migrations were applied by the project owner; real RLS/Storage, login, onboarding, profile, logout, email confirmation, recovery, invite continuation, Google OAuth, and manual email/Google sign-off were verified. Account deletion is deferred to Phase 10 under ADR-013; multi-tab/session-expiry and CI/Node 24 verification remain non-blocking follow-ups. Deployment was not performed. Phase 03 has not started. See `docs/phases/PHASE_02_FREEZE.md`.
 Migration for profiles/preferences, protected routes, email verification/reset, Google OAuth callback, onboarding, avatar storage, safe redirects, account settings. Implement server role guards and account-scoped local storage lifecycle. Design account export/deletion guards; production privacy policy before release.
 
 Gate: real login/logout/reset and OAuth test where credentials available, role escalation denied, invalid callback handled, no data retained across account switch. Report external provider setup if not tested.

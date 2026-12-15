@@ -12,7 +12,7 @@ Version 1.0 · Phase 00 Planning Baseline
 | `id` | `uuid` | NOT NULL | — | PK, FK → `auth.users(id)` ON DELETE RESTRICT (anonymize on account deletion) |
 | `email` | `text` | NOT NULL | — | Synced from `auth.users`, lowercase normalized |
 | `full_name` | `text` | NOT NULL | `''` | Display name, max 120 chars |
-| `avatar_path` | `text` | NULL | `NULL` | Private/signed storage path or OAuth URL |
+| `avatar_path` | `text` | NULL | `NULL` | Private Storage object path (`<auth.uid()>/<uuid>.<jpg\|png\|webp>`); never an external or OAuth URL |
 | `app_role` | `text` | NOT NULL | `'user'` | `CHECK (app_role IN ('user', 'admin', 'super_admin'))`; client UPDATE blocked |
 | `status` | `text` | NOT NULL | `'active'` | `CHECK (status IN ('active', 'suspended', 'deleted'))` |
 | `deleted_at` | `timestamptz` | NULL | `NULL` | Soft-delete/anonymization timestamp |

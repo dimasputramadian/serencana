@@ -34,10 +34,10 @@ test.describe("Phase 01 Foundation Smoke & Verification", () => {
       page.getByRole("heading", { level: 1 }),
     ).toContainText("Banyak kepala.");
     await expect(
-      page.getByText("Collaborative Workspace"),
+      page.getByText("Ruang Kerja Kolaboratif"),
     ).toBeVisible();
     await expect(
-      page.getByText("Offline-First Collaboration"),
+      page.getByText("Kolaborasi Offline"),
     ).toBeVisible();
 
     await expect(page.getByRole("button", { name: "Tema Gelap" })).toHaveAttribute("aria-pressed", "true");

@@ -45,11 +45,19 @@
   </head>
   <body>
     <main>
-      <h1>Anda sedang offline</h1>
-      <p>
+      <h1 id="offline-title">Anda sedang offline</h1>
+      <p id="offline-description">
         Koneksi internet belum tersedia. Halaman publik atau data yang belum diunduh tidak dapat dimuat saat ini.
       </p>
-      <button type="button" onclick="window.location.reload()">Coba muat ulang</button>
+      <button id="offline-retry" type="button" onclick="window.location.reload()">Coba muat ulang</button>
     </main>
+    <script>
+      if (/(?:^|; )serencana_locale=en(?:;|$)/.test(document.cookie)) {
+        document.documentElement.lang = "en";
+        document.getElementById("offline-title").textContent = "You are offline";
+        document.getElementById("offline-description").textContent = "An internet connection is unavailable. Public pages or data not downloaded to this device cannot load right now.";
+        document.getElementById("offline-retry").textContent = "Try again";
+      }
+    </script>
   </body>
 </html>

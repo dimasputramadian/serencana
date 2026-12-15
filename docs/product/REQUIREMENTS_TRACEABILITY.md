@@ -2,6 +2,8 @@
 
 Version 1.0 · Phase 00 Planning Baseline
 
+> **Status Phase 02 (15 Desember 2026):** `AUTH-01`–`AUTH-06` dan ekspor identitas `AUTH-07` diimplementasikan serta diuji pada proyek Supabase development. Login/logout, onboarding, profil, konfirmasi email, recovery, kontinuitas undangan, Google OAuth, RLS, role escalation, dan Storage privat lulus; delivery email dan consent Google juga dikonfirmasi manual. Penghapusan akun ditunda oleh ADR-013 ke Phase 10; `AUTH-08` tetap fase berikutnya. Lihat `docs/phases/PHASE_02_FREEZE.md`; tabel di bawah menunjukkan target, bukan bukti penerimaan penuh.
+
 ## 1. Functional Requirements Traceability Matrix
 
 | Req ID | Description | Priority | Target Phase | Primary Architecture / Module | Verification Method |

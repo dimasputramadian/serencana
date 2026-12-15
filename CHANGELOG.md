@@ -4,7 +4,33 @@ Semua perubahan penting pada Serencana dicatat di sini. Format mengikuti [Keep a
 
 ## [Unreleased]
 
-Belum ada perubahan. Phase 02 (Authentication & Profile) belum dimulai.
+Belum ada perubahan setelah freeze kode `v0.2.0`.
+
+## [0.2.0] - 2026-12-15
+
+Rilis Phase 02 — Authentication & Personal Account. Kode dibekukan dan verifikasi manual delivery email serta consent Google lulus. Deployment belum dilakukan. Lihat [PHASE_02_FREEZE.md](docs/phases/PHASE_02_FREEZE.md).
+
+### Added
+
+- Tiga migrasi identitas, preferensi, avatar privat, RLS/column grants, dan grant layanan tepercaya.
+- Registrasi, konfirmasi email, login email, Google OAuth, logout, lupa/reset kata sandi, dan proteksi rute pribadi dengan Supabase Auth + `@supabase/ssr`.
+- Dashboard pribadi, onboarding lima langkah, profil nama/avatar, preferensi bahasa/tema/zona waktu, keamanan kata sandi, dan ekspor data akun.
+- Lokalisasi `id`/`en`, pemulihan tema sebelum interaksi, dan fallback offline sesuai locale.
+- Lifecycle IndexedDB per akun, peringatan outbox saat logout/pergantian akun, retensi lokal, ekspor perubahan tertunda, dan hapus lokal eksplisit.
+- Kontinuitas tujuan lokal (`next`, termasuk undangan) setelah konfirmasi email dan onboarding.
+
+### Changed
+
+- ADR-003 mengoreksi deskripsi cookie `@supabase/ssr` yang tidak HttpOnly dan mencatat mitigasinya.
+- Data dictionary menetapkan `avatar_path` sebagai path Storage privat, bukan URL OAuth.
+- Timeout Vitest dinaikkan untuk lingkungan lambat; tes live recovery/Google diperbaiki agar stabil.
+
+### Known limitations
+
+- Penghapusan akun (AUTH-07) ditunda ke Phase 10 oleh ADR-013.
+- Multi-tab, sesi kedaluwarsa, dan account switching menyeluruh belum diuji dengan dua akun nyata.
+- Node 24 LTS dan workflow GitHub Actions belum diverifikasi di GitHub.
+- Workspace, Kanban, logistik, keuangan, dan settlement belum dimulai (Phase 03+).
 
 ## [0.1.0] - 2026-12-13
 

@@ -7,7 +7,7 @@ import { getPublicEnv, isSupabaseConfigured } from "@/lib/env";
  * Ready for Phase 02 protected route enforcement without blocking Phase 01 public routes.
  */
 export async function updateSupabaseSession(request: NextRequest) {
-  const response = NextResponse.next({ request });
+  let response = NextResponse.next({ request });
   const env = getPublicEnv();
 
   if (!isSupabaseConfigured(env)) {
@@ -22,18 +22,23 @@ export async function updateSupabaseSession(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value),
           );
+          response = NextResponse.next({ request });
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options),
           );
+          if (headers) for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
         },
       },
     },
   );
 
-  await supabase.auth.getUser();
+  await supabase.auth.getClaims();
+  if (/^\/(dashboard|profile|settings|onboarding|reset-password)(\/|$)/.test(request.nextUrl.pathname)) {
+    response.headers.set("Cache-Control", "private, no-store");
+  }
   return response;
 }

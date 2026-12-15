@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { AppProviders } from "@/components/providers/app-providers";
+import { getRequestLocale } from "@/lib/i18n/server";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -17,18 +18,20 @@ export const viewport: Viewport = {
   themeColor: "#1B1F2B",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getRequestLocale();
   return (
     <html
-      lang="id"
+      lang={locale}
       suppressHydrationWarning
     >
+      <head><script dangerouslySetInnerHTML={{ __html: "try{var m=document.cookie.match(/(?:^|; )serencana_theme=(dark|light|system)(?:;|$)/);if(m)localStorage.setItem('theme',m[1])}catch{}" }} /></head>
       <body className="min-h-screen antialiased selection:bg-primary/20 selection:text-foreground">
-        <AppProviders>{children}</AppProviders>
+        <AppProviders locale={locale}>{children}</AppProviders>
       </body>
     </html>
   );

@@ -1,0 +1,7 @@
+# Phase 02 schema
+
+Migration order: `20261214000100_phase02_identity.sql`, then `20261214000200_phase02_avatars.sql`, then `20261214000300_phase02_service_admin.sql`.
+
+`profiles`: UUID PK and `auth.users` FK with RESTRICT deletion; lowercased email and active-email unique index; name up to 120 characters; user-scoped avatar path; role `user|admin|super_admin`, status `active|suspended|deleted`, onboarding completion timestamp, deletion timestamp, positive version and UTC timestamps. Auth insert trigger creates a user-role profile. Auth email update trigger mirrors email. `user_preferences`: one row per profile; `id|en`, `light|dark|system`, IANA timezone validated against PostgreSQL's `pg_timezone_names`, sidebar preference, persisted onboarding step and timestamp. All new user-data tables have RLS enabled. `avatars` is a private 2 MB Storage bucket with limited image MIME types and user-path policies. No workspace, task, logistics or finance table is created in Phase 02.
+
+The project owner manually applied all three migrations to the dedicated development project on 15 December 2026. An initial live integration run passed five RLS/Storage assertions but fixture cleanup failed with `42501` because `service_role` lacked `DELETE` on `profiles`. The third migration added the narrow table grant. The two leftover synthetic accounts were removed, a repeat integration run passed 5/5 including teardown, and a final Auth user listing showed no synthetic accounts remaining.
