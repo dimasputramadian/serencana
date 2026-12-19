@@ -16,16 +16,36 @@ export type Card = {
   version: number;
 };
 export type Snapshot = {
-  checks?: {id:string;task_id:string;title:string;parent_id:string|null;member_id:string|null;done:boolean;version:number}[];
-  comments?: {id:string;task_id:string;author_id:string;body:string;parent_id:string|null;mentions:string[];created_at:string}[];
-  files?: {id:string;task_id:string;path:string;name:string}[];
+  checks?: {
+    id: string;
+    task_id: string;
+    title: string;
+    parent_id: string | null;
+    member_id: string | null;
+    done: boolean;
+    version: number;
+  }[];
+  comments?: {
+    id: string;
+    task_id: string;
+    author_id: string;
+    body: string;
+    parent_id: string | null;
+    mentions: string[];
+    created_at: string;
+  }[];
+  files?: { id: string; task_id: string; path: string; name: string }[];
   board: Board;
   columns: Column[];
   tasks: Card[];
   labels: Named[];
 };
 export type Action =
-  | "check.add" | "check.toggle" | "check.remove" | "comment.add" | "file.add"
+  | "check.add"
+  | "check.toggle"
+  | "check.remove"
+  | "comment.add"
+  | "file.add"
   | "board.create"
   | "board.rename"
   | "column.create"

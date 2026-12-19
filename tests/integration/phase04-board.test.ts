@@ -202,26 +202,63 @@ describe.sequential("Phase 04 PostgreSQL", () => {
     });
   });
 
-  it("checks reply scope, recipient privacy, membership, private files and immutable activity",async()=>{
+  it("checks reply scope, recipient privacy, membership, private files and immutable activity", async () => {
     await login(member);
-    const root=uuid(), file=uuid(), check=uuid();
-    await send("check.add",check,7,{taskId:task,text:"Gear",memberId:manager});
-    await send("check.toggle",check,7,{taskId:task,done:true,version:1});
-    await send("comment.add",root,7,{taskId:task,text:"Hello",mentions:[manager,manager]});
-    await expect(send("comment.add",uuid(),7,{taskId:task,text:"Bad",parent:uuid()})).rejects.toMatchObject({code:"23503"});
-    expect((await db.query("select * from notifications where kind='mention'")).rows).toHaveLength(0);
-    const path=ws+"/task/"+task+"/"+file+"-tent.png";
-    await db.query("insert into storage.objects values('workspace-files',$1,auth.uid()::text)",[path]);
-    await send("file.add",file,7,{taskId:task,path,name:"tent.png"});
+    const root = uuid(),
+      file = uuid(),
+      check = uuid();
+    await send("check.add", check, 7, {
+      taskId: task,
+      text: "Gear",
+      memberId: manager,
+    });
+    await send("check.toggle", check, 7, {
+      taskId: task,
+      done: true,
+      version: 1,
+    });
+    await send("comment.add", root, 7, {
+      taskId: task,
+      text: "Hello",
+      mentions: [manager, manager],
+    });
+    await expect(
+      send("comment.add", uuid(), 7, {
+        taskId: task,
+        text: "Bad",
+        parent: uuid(),
+      }),
+    ).rejects.toMatchObject({ code: "23503" });
+    expect(
+      (await db.query("select * from notifications where kind='mention'")).rows,
+    ).toHaveLength(0);
+    const path = ws + "/task/" + task + "/" + file + "-tent.png";
+    await db.query(
+      "insert into storage.objects values('workspace-files',$1,auth.uid()::text)",
+      [path],
+    );
+    await send("file.add", file, 7, { taskId: task, path, name: "tent.png" });
     await login(admin);
-    expect((await db.query("select * from notifications where kind='mention'")).rows).toHaveLength(1);
-    await send("comment.add",uuid(),7,{taskId:task,text:"Reply",parent:root});
+    expect(
+      (await db.query("select * from notifications where kind='mention'")).rows,
+    ).toHaveLength(1);
+    await send("comment.add", uuid(), 7, {
+      taskId: task,
+      text: "Reply",
+      parent: root,
+    });
     expect((await snapshot()).comments).toHaveLength(2);
     expect((await snapshot()).checks?.[0]?.done).toBe(true);
-    expect((await db.query("select * from storage.objects")).rows).toHaveLength(1);
-    await expect(db.exec("delete from activity_logs")).rejects.toMatchObject(denied);
+    expect((await db.query("select * from storage.objects")).rows).toHaveLength(
+      1,
+    );
+    await expect(db.exec("delete from activity_logs")).rejects.toMatchObject(
+      denied,
+    );
     await login(outsider);
-    expect((await db.query("select * from storage.objects")).rows).toHaveLength(0);
+    expect((await db.query("select * from storage.objects")).rows).toHaveLength(
+      0,
+    );
     await login(admin);
   });
 

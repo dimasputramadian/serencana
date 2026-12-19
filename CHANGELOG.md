@@ -4,6 +4,8 @@ Semua perubahan penting pada Serencana dicatat di sini. Format mengikuti [Keep a
 
 ## [Unreleased]
 
+- Fase 05 menambahkan subtugas, diskusi berutas, sebutan anggota, lampiran privat, riwayat aktivitas, notifikasi, dan daftar subtugas pribadi.
+
 - Fase 04 menghadirkan beberapa papan per ruang kerja, kolom kustom, urutan persisten, dan pemindahan dengan tetikus, sentuhan, papan ketik, atau menu.
 - Detail tugas, penanggung jawab, label, prioritas, tanggal, arsip, filter, pengurutan, dan Tugas saya tersedia dalam bahasa Indonesia dan Inggris.
 - Dua migrasi baru menambahkan isolasi tenant, validasi versi, penyeimbangan urutan, dan pencatatan operasi. Penerapan Supabase masih menunggu eksekusi manual.

@@ -58,6 +58,8 @@ Boards, columns, tasks, assignees, labels; migrations/indexes; custom stages/com
 Gate: create/reorder/move across columns and boards as supported; no cross-workspace assignment, duplicate ranks handled, nonempty column deletion guarded; responsive and keyboard tests.
 
 ### Phase 05 — Task collaboration
+**Development baseline** — Task checklists, assigned subtasks, threaded replies, mentions, activity, notifications and private task files. Hosted Storage and role tests remain pending manual SQL application.
+
 Checklist, threaded comments, mentions, attachment metadata/private storage, append-only activity, in-app notifications. Validate parent and membership, sanitize content, upload type/size, own comment edits. Build My Tasks and recent activity.
 
 Gate: two accounts collaborate on task/checklist/comment, unauthorized upload/read denied, notification not duplicated, activity actor verified, XSS test. V0.1 internal release only.

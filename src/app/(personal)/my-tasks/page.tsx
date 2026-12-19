@@ -17,17 +17,41 @@ type Mine = {
 
 export default async function Page() {
   const { supabase } = await requireAccount("/my-tasks");
-  const locale=await getRequestLocale();
+  const locale = await getRequestLocale();
   const t = copy(locale);
-  const [{data,error},subs]=await Promise.all([supabase.rpc("my_board_tasks"),supabase.from("my_subtasks").select("*").order("due_date")]);
-  if (error||subs.error) return <Failure />;
+  const [{ data, error }, subs] = await Promise.all([
+    supabase.rpc("my_board_tasks"),
+    supabase.from("my_subtasks").select("*").order("due_date"),
+  ]);
+  if (error || subs.error) return <Failure />;
   const tasks: Mine[] = data;
   return (
     <main>
       <h1 className="mb-6 font-serif text-4xl">{t("my")}</h1>
       {!tasks.length && !subs.data?.length && <p>{t("none")}</p>}
-      {!!subs.data?.length&&<section className="mb-6"><h2 className="text-xl">{locale==="id"?"Subtugas":"Subtasks"}</h2>
-        {subs.data.map(s=><Link key={s.id} className="block py-3 text-primary" href={"/w/"+s.workspace_id+"/boards/"+s.board_id+"?task="+s.task_id}>{s.title} · {s.task_title} {s.due_date}</Link>)}</section>}
+      {!!subs.data?.length && (
+        <section className="mb-6">
+          <h2 className="text-xl">
+            {locale === "id" ? "Subtugas" : "Subtasks"}
+          </h2>
+          {subs.data.map((s) => (
+            <Link
+              key={s.id}
+              className="block py-3 text-primary"
+              href={
+                "/w/" +
+                s.workspace_id +
+                "/boards/" +
+                s.board_id +
+                "?task=" +
+                s.task_id
+              }
+            >
+              {s.title} · {s.task_title} {s.due_date}
+            </Link>
+          ))}
+        </section>
+      )}
       {tasks.map((m) => (
         <Link
           key={m.id}

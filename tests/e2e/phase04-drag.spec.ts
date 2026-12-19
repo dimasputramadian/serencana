@@ -44,15 +44,22 @@ test("board handles support keyboard, mouse and touch on narrow and wide screens
       ),
     ).toBe(true);
   }
+  // Let the last resize finish before the keyboard sensor subscribes to resize cancellation.
+  await page.evaluate(() => new Promise<void>(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   await grip.focus();
   await page.keyboard.press("Space");
   await expect(grip).toHaveAttribute("aria-pressed", "true");
+  // dnd-kit installs keydown after activation and measures its drop targets asynchronously.
+  await expect(page.getByRole("status").filter({ hasText: "Move Tent" })).toBeAttached();
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
   await page.keyboard.press("ArrowRight");
   await expect(
     page.getByRole("status").filter({ hasText: "Move Done" }),
   ).toBeAttached();
   await page.keyboard.press("Space");
   await expect(output).toContainText('"columnId":"c1"');
+  await expect(page.getByText("Tent",{exact:true})).toHaveCount(1);
   const start = await grip.boundingBox();
   const target = await page
     .getByText("Review", { exact: false })
