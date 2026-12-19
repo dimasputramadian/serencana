@@ -17,6 +17,7 @@ export default async function PersonalLayout({ children }: { children: React.Rea
     <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 py-6 md:grid-cols-[12rem_minmax(0,1fr)]">
       <nav aria-label={t(locale,"nav")} className="order-last flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 pb-[env(safe-area-inset-bottom)] text-sm md:order-first md:flex-col md:items-start md:justify-start md:border-t-0 md:border-r md:pr-4">
         {(["dashboard","profile","settings"] as const).map(key=><Link className="inline-flex min-h-11 items-center hover:text-primary" key={key} href={"/"+key}>{t(locale,key)}</Link>)}
+        <Link className="inline-flex min-h-11 items-center hover:text-primary" href="/my-tasks">{locale==="id"?"Tugas saya":"My tasks"}</Link>
         <LogoutButton accountId={user.id} />
       </nav>
       <div className="min-w-0">{children}</div>

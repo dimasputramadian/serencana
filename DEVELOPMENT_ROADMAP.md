@@ -51,6 +51,8 @@ Migrations for workspaces/members/invites/modules, constraints and RLS. Atomic c
 Gate: two users join, third/nonmember denied at database/API level, viewer read-only, expired/revoked invite rejected, no ownerless/duplicate membership, cross-tenant IDs rejected.
 
 ### Phase 04 — Kanban core
+**Status** — [Phase 04 implementation and local verification](docs/phases/PHASE_04_REPORT.md) on `feature/phase-04-kanban`. Manual development SQL application, hosted multi-session verification and UAT remain open. Phase 05 has not started.
+
 Boards, columns, tasks, assignees, labels; migrations/indexes; custom stages/completion metadata, CRUD, keyboard/touch drag and drop, stable rank/order, task detail and filters. Version fields and write interfaces compatible with future offline queue. No complex timeline/dependencies yet.
 
 Gate: create/reorder/move across columns and boards as supported; no cross-workspace assignment, duplicate ranks handled, nonempty column deletion guarded; responsive and keyboard tests.

@@ -4,6 +4,10 @@ Semua perubahan penting pada Serencana dicatat di sini. Format mengikuti [Keep a
 
 ## [Unreleased]
 
+- Fase 04 menghadirkan beberapa papan per ruang kerja, kolom kustom, urutan persisten, dan pemindahan dengan tetikus, sentuhan, papan ketik, atau menu.
+- Detail tugas, penanggung jawab, label, prioritas, tanggal, arsip, filter, pengurutan, dan Tugas saya tersedia dalam bahasa Indonesia dan Inggris.
+- Dua migrasi baru menambahkan isolasi tenant, validasi versi, penyeimbangan urutan, dan pencatatan operasi. Penerapan Supabase masih menunggu eksekusi manual.
+
 ## [0.3.0] — 2026-12-19
 
 - Ruang kerja, templat, preferensi modul, navigasi responsif, undangan privat, anggota, dan alih kepemilikan.

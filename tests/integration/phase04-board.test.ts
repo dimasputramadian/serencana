@@ -1,0 +1,272 @@
+import { randomUUID as uuid } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Snapshot } from "@/features/boards/model";
+import { between } from "@/features/boards/domain/rank";
+
+// Ephemeral PostgreSQL with local substitutes for Supabase roles and JWT identity.
+const db = new PGlite();
+const users = [uuid(), uuid(), uuid(), uuid(), uuid()];
+const [owner, admin, member, viewer, outsider] = users as [
+  string,
+  string,
+  string,
+  string,
+  string,
+];
+const board = uuid(),
+  second = uuid(),
+  task = uuid(),
+  label = uuid();
+let ws: string,
+  foreign: string,
+  col: string,
+  done: string,
+  peer: string,
+  manager: string;
+async function scalar<T = string>(sql: string, params: unknown[] = []) {
+  return (await db.query<{ value: T }>("select " + sql + " as value", params))
+    .rows[0]!.value;
+}
+async function login(id: string) {
+  await db.exec("reset role; set role authenticated");
+  await scalar("set_config('test.actor',$1,false)", [id]);
+}
+const snapshot = () => scalar<Snapshot>("board_snapshot($1,$2)", [ws, board]);
+const send = (
+  action: string,
+  entityId: string,
+  baseVersion: number,
+  payload: object = {},
+  boardId: string = board,
+  operationId: string = uuid(),
+) =>
+  scalar("board_write($1::jsonb)", [
+    JSON.stringify({
+      workspaceId: ws,
+      boardId,
+      action,
+      entityId,
+      operationId,
+      baseVersion,
+      payload,
+    }),
+  ]);
+const denied = { code: "42501" };
+describe.sequential("Phase 04 PostgreSQL", () => {
+  beforeAll(async () => {
+    await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
+      create schema auth;
+      create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb);
+      create function auth.uid() returns uuid language sql stable as $$select current_setting('test.actor',true)::uuid$$;
+      create function auth.jwt() returns jsonb language sql stable as $$select '{}'::jsonb$$;
+      grant usage on schema auth to authenticated;`);
+    for (const file of readdirSync("supabase/migrations")
+      .sort()
+      .filter((x) => /phase0[234].*sql$/.test(x) && !x.includes("avatars"))) {
+      await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
+    }
+    for (const id of users)
+      await db.query("insert into auth.users values($1,$2,'{}')", [
+        id,
+        id + "@example.com",
+      ]);
+    await login(owner);
+    ws = await scalar("create_workspace('Alpha')");
+    foreign = await scalar("create_workspace('Beta')");
+    await db.exec("reset role");
+    for (const [i, role] of ["admin", "member", "viewer"].entries()) {
+      await db.query(
+        "insert into workspace_members(workspace_id,user_id,role) values ($1,$2,$3)",
+        [ws, users[i + 1], role],
+      );
+    }
+    peer = await scalar("(select id from workspace_members where user_id=$1)", [
+      member,
+    ]);
+    manager = await scalar(
+      "(select id from workspace_members where user_id=$1)",
+      [admin],
+    );
+    await login(owner);
+  });
+  afterAll(async () => {
+    await db.close();
+  });
+
+  it("creates boards atomically and restricts column management", async () => {
+    await login(member);
+    await expect(
+      send("board.create", board, 0, { name: "X" }),
+    ).rejects.toMatchObject(denied);
+    await login(admin);
+    await send("board.create", board, 0, { name: "Board" }, board);
+    await send(
+      "board.create",
+      second,
+      0,
+      { name: "Lain", locale: "id" },
+      second,
+    );
+    const s = await snapshot();
+    expect(s.columns.map((c) => c.name)).toEqual([
+      "To Do",
+      "In Progress",
+      "Done",
+    ]);
+    col = s.columns[0]!.id;
+    done = s.columns[2]!.id;
+    const extra = uuid();
+    await send("column.create", extra, 1, { name: "Review", completed: false });
+    await send("column.move", extra, 2, { before: col });
+    expect((await snapshot()).columns[0]?.id).toBe(extra);
+    await send("column.edit", extra, 3, { name: "QA", completed: true });
+    await send("column.delete", extra, 4);
+    await login(member);
+    await expect(send("column.delete", col, 5)).rejects.toMatchObject(denied);
+  });
+
+  it("rejects cross-board columns, tenant injection and invalid dates with full rollback", async () => {
+    const other = await scalar<Snapshot>("board_snapshot($1,$2)", [ws, second]);
+    await login(owner);
+    const alien = await scalar(
+      "(select id from workspace_members where workspace_id=$1)",
+      [foreign],
+    );
+    await login(member);
+    await send("label.create", label, 5, { name: "Review" });
+    const payload = {
+      name: "Book",
+      columnId: col,
+      members: [peer, manager],
+      labels: [label],
+      priority: 2,
+    };
+    for (const invalid of [
+      { columnId: other.columns[0]!.id },
+      { members: [alien] },
+      { labels: [uuid()] },
+      { start: "2026-12-02", due: "2026-12-01" },
+    ]) {
+      await expect(
+        send("task.create", task, 6, { ...payload, ...invalid }),
+      ).rejects.toMatchObject({ code: expect.stringMatching(/^(22|23)/) });
+    }
+    expect((await snapshot()).tasks).toHaveLength(0);
+    const key = uuid();
+    await send("task.create", task, 6, payload, board, key);
+    await send("task.create", task, 6, payload, board, key);
+    await expect(
+      send("task.create", task, 6, { ...payload, name: "Changed" }, board, key),
+    ).rejects.toMatchObject({ code: "22023" });
+    const s = await snapshot();
+    expect(s.tasks[0]?.position).toBe(between());
+    expect(s.tasks[0]?.members).toHaveLength(2);
+    expect(s.tasks[0]?.labels).toEqual([label]);
+    expect(await scalar("my_board_tasks()")).toHaveLength(1);
+  });
+
+  it("enforces RLS on all six tables, denies direct writes, viewer and outsider commands", async () => {
+    for (const user of [viewer, outsider]) {
+      await login(user);
+      for (const table of [
+        "tasks",
+        "task_labels",
+        "task_assignees",
+        "board_columns",
+        "boards",
+        "labels",
+      ]) {
+        const rows = await db.query("select * from " + table);
+        expect(rows.rows.length > 0).toBe(user === viewer);
+        await expect(db.exec("delete from " + table)).rejects.toMatchObject(
+          denied,
+        );
+      }
+      await expect(
+        send("task.delete", task, 7, { version: 1 }),
+      ).rejects.toMatchObject(denied);
+    }
+    await db.exec("reset role;set role anon");
+    await expect(db.exec("select * from tasks")).rejects.toMatchObject(denied);
+    await login(admin);
+    await expect(send("column.delete", col, 7)).rejects.toMatchObject({
+      code: "23503",
+    });
+  });
+
+  it("serializes competing move intents and rejects stale edits", async () => {
+    const intents = await Promise.allSettled(
+      [done, col].map((columnId) =>
+        send("task.move", task, 7, { columnId, version: 1 }),
+      ),
+    );
+    expect(intents.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(intents.find((r) => r.status === "rejected")).toMatchObject({
+      reason: { code: "40001" },
+    });
+    expect((await snapshot()).tasks[0]?.column_id).toBe(done);
+    expect(await scalar("my_board_tasks()")).toHaveLength(0);
+    await expect(
+      send("task.edit", task, 8, { version: 1 }),
+    ).rejects.toMatchObject({ code: "40001" });
+    await send("task.edit", task, 8, {
+      version: 2,
+      name: "New",
+      priority: 3,
+      members: [peer],
+      labels: [],
+    });
+    await send("task.archive", task, 9, { version: 3 });
+    expect((await snapshot()).tasks[0]?.archived_at).toBeTruthy();
+    await send("task.restore", task, 10, { version: 4 });
+    await send("task.delete", task, 11, { version: 5 });
+    expect((await snapshot()).tasks).toHaveLength(0);
+    await expect(
+      send("task.restore", task, 12, { version: 6 }),
+    ).rejects.toMatchObject({ code: "40001" });
+  });
+
+  it("redistributes exhausted ranks and preserves the requested neighbor", async () => {
+    await login(owner);
+    const other = await scalar<Snapshot>("board_snapshot($1,$2)", [ws, second]);
+    const first = other.columns[0]!.id;
+    await db.exec("reset role");
+    await db.query(
+      "update board_columns set position=repeat('0',31)||'1' where id=$1",
+      [first],
+    );
+    await login(owner);
+    const added = uuid();
+    await send(
+      "column.create",
+      added,
+      1,
+      { name: "First", before: first, completed: false },
+      second,
+    );
+    const after = await scalar<Snapshot>("board_snapshot($1,$2)", [ws, second]);
+    expect(after.columns.map((c) => c.id)).toEqual([
+      added,
+      ...other.columns.map((c) => c.id),
+    ]);
+    expect(new Set(after.columns.map((c) => c.position)).size).toBe(4);
+  });
+
+  it("blocks removed members and disabled modules while retaining board history", async () => {
+    await login(owner);
+    await scalar("remove_workspace_member($1,$2)", [ws, peer]);
+    await login(member);
+    expect(await snapshot()).toBeNull();
+    await login(owner);
+    await scalar(
+      "save_workspace($1,1,'edit','Alpha','','custom','home','{}')",
+      [ws],
+    );
+    await expect(
+      send("board.rename", board, 12, { name: "Archived" }),
+    ).rejects.toMatchObject(denied);
+    expect((await snapshot()).board.name).toBe("Board");
+  });
+});

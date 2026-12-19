@@ -33,6 +33,9 @@ jobs:
       - name: Run unit tests
         run: npm run test
 
+      - name: Check Kanban migrations in ephemeral PostgreSQL
+        run: npm run test:integration:phase04
+
       - name: Build production bundle
         run: npm run build
         env:

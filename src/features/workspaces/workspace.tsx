@@ -7,17 +7,21 @@ import {t as common} from "@/lib/i18n/messages";
 import {Input} from "@/components/ui/input";
 import {Action,Editor,Failure,panel,field} from "./forms";
 import {Shell} from "./shell";
+import {Boards} from "@/features/boards/boards";
 import {words,type Space,type Invite,type Member} from "./model";
 
-export async function Workspace({id,section}:{id:string;section:string}){
-  if(!z.uuid().safeParse(id).success||(section!=="overview"&&section!=="members"&&section!=="settings")) notFound();
+export async function Workspace({id,section:path}:{id:string;section:string}){
+  const [section,boardId,...rest]=path.split("/");
+  if(!z.uuid().safeParse(id).success||rest.length||(boardId&&(section!=="boards"||!z.uuid().safeParse(boardId).success))
+    ||(section!=="overview"&&section!=="members"&&section!=="settings"&&section!=="boards")) notFound();
   const base="/w/"+id;
-  const {supabase,user}=await requireAccount(base+(section==="overview"?"":"/"+section));
+  const {supabase,user}=await requireAccount(base+(section==="overview"?"":"/"+path));
   const locale=await getRequestLocale();
   const t=words(locale);
-  const [directory,roster]=await Promise.all([
+  const [directory,roster,moduleState]=await Promise.all([
     supabase.from("workspaces").select("id,name,description,icon,template_key,version,archived_at,planned_modules").order("name"),
-    supabase.rpc("workspace_roster",{p_workspace_id:id})
+    supabase.rpc("workspace_roster",{p_workspace_id:id}),
+    supabase.from("workspace_modules").select("is_enabled").eq("workspace_id",id).eq("module_key","board").maybeSingle()
   ]);
   const spaces:Space[]=directory.data??[];
   const space=spaces.find(w=>w.id===id);
@@ -32,7 +36,9 @@ export async function Workspace({id,section}:{id:string;section:string}){
     .select("id,role,expires_at,use_count,max_uses").eq("workspace_id",id).is("revoked_at",null)
     .gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}):null;
   const invites:Invite[]=(links?.data??[]).filter(i=>!i.max_uses||i.use_count<i.max_uses);
-  return <Shell key={id+section} {...ctx} section={section} spaces={spaces}>
+  const enabled=moduleState.data?.is_enabled===true;
+  return <Shell key={id+path} {...ctx} section={section} spaces={spaces} enabled={enabled}>
+    {moduleState.error?<Failure/>:section==="boards"&&<Boards {...ctx} supabase={supabase} boardId={boardId} members={members} enabled={enabled} role={me.role}/>}
     {section==="overview"&&<section className={panel}>
       <p className="text-sm text-secondary-foreground">{t(space.template_key)} · {t(me.role)}</p>
       {space.description&&<p className="whitespace-pre-wrap">{space.description}</p>}
