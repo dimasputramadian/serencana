@@ -7,6 +7,7 @@ import {t as common} from "@/lib/i18n/messages";
 import {Input} from "@/components/ui/input";
 import {Action,Editor,Failure,panel,field} from "./forms";
 import {Shell} from "./shell";
+import {Feed} from "@/features/collaboration/feed";
 import {Boards} from "@/features/boards/boards";
 import {words,type Space,type Invite,type Member} from "./model";
 
@@ -43,6 +44,7 @@ export async function Workspace({id,section:path}:{id:string;section:string}){
       <p className="text-sm text-secondary-foreground">{t(space.template_key)} · {t(me.role)}</p>
       {space.description&&<p className="whitespace-pre-wrap">{space.description}</p>}
       <Link className="border-t border-border pt-4 text-primary" href={base+"/members"}>{t("members")} ({members.length}) →</Link>
+      <Feed workspace={id}/>
     </section>}
     {section==="members"&&<>
       {links&&<section className={panel}>

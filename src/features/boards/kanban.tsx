@@ -148,7 +148,7 @@ export function Kanban({
           setError(t(result));
           return;
         }
-        close();
+        if (!/^(check|comment|file)\./.test(action)) close();
         if (action === "board.create") router.push(base + cmd.entityId);
         else router.refresh();
       } catch {

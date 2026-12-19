@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Collaboration } from "@/features/collaboration/panel";
 import { field } from "@/features/workspaces/forms";
 import type { Member } from "@/features/workspaces/model";
 import {
@@ -280,6 +281,7 @@ export function Editor({
           </Button>
         </fieldset>
       )}
+      {task&&data&&<Collaboration data={data} task={task.id} members={members} submit={submit} locked={readOnly||busy}/>}
       {!readOnly && (task || col) && (
         <Button
           className="mt-4"

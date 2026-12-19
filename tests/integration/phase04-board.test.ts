@@ -58,13 +58,19 @@ describe.sequential("Phase 04 PostgreSQL", () => {
   beforeAll(async () => {
     await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
       create schema auth;
+      create schema storage;
+      create table storage.objects(bucket_id text,name text,owner_id text);
+      alter table storage.objects enable row level security;
+      grant usage on schema storage to authenticated;
+      grant insert,select on storage.objects to authenticated;
+      create table storage.buckets(id text,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
       create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb);
       create function auth.uid() returns uuid language sql stable as $$select current_setting('test.actor',true)::uuid$$;
       create function auth.jwt() returns jsonb language sql stable as $$select '{}'::jsonb$$;
       grant usage on schema auth to authenticated;`);
     for (const file of readdirSync("supabase/migrations")
       .sort()
-      .filter((x) => /phase0[234].*sql$/.test(x) && !x.includes("avatars"))) {
+      .filter((x) => /phase0[2345].*sql$/.test(x) && !x.includes("avatars"))) {
       await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
     }
     for (const id of users)
@@ -194,6 +200,29 @@ describe.sequential("Phase 04 PostgreSQL", () => {
     await expect(send("column.delete", col, 7)).rejects.toMatchObject({
       code: "23503",
     });
+  });
+
+  it("checks reply scope, recipient privacy, membership, private files and immutable activity",async()=>{
+    await login(member);
+    const root=uuid(), file=uuid(), check=uuid();
+    await send("check.add",check,7,{taskId:task,text:"Gear",memberId:manager});
+    await send("check.toggle",check,7,{taskId:task,done:true,version:1});
+    await send("comment.add",root,7,{taskId:task,text:"Hello",mentions:[manager,manager]});
+    await expect(send("comment.add",uuid(),7,{taskId:task,text:"Bad",parent:uuid()})).rejects.toMatchObject({code:"23503"});
+    expect((await db.query("select * from notifications where kind='mention'")).rows).toHaveLength(0);
+    const path=ws+"/task/"+task+"/"+file+"-tent.png";
+    await db.query("insert into storage.objects values('workspace-files',$1,auth.uid()::text)",[path]);
+    await send("file.add",file,7,{taskId:task,path,name:"tent.png"});
+    await login(admin);
+    expect((await db.query("select * from notifications where kind='mention'")).rows).toHaveLength(1);
+    await send("comment.add",uuid(),7,{taskId:task,text:"Reply",parent:root});
+    expect((await snapshot()).comments).toHaveLength(2);
+    expect((await snapshot()).checks?.[0]?.done).toBe(true);
+    expect((await db.query("select * from storage.objects")).rows).toHaveLength(1);
+    await expect(db.exec("delete from activity_logs")).rejects.toMatchObject(denied);
+    await login(outsider);
+    expect((await db.query("select * from storage.objects")).rows).toHaveLength(0);
+    await login(admin);
   });
 
   it("serializes competing move intents and rejects stale edits", async () => {
