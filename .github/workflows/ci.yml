@@ -2,7 +2,7 @@ name: CI Baseline
 
 on:
   push:
-    branches: [main, "phase/**"]
+    branches: [main, "phase/**", "feature/**"]
   pull_request:
     branches: [main]
 

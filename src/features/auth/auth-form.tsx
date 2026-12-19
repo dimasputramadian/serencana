@@ -114,8 +114,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
       {mode === "register" && <label className="block text-sm">{t("confirmPassword")}<Input className="mt-2" type={visible ? "text" : "password"} autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required /></label>}
       <Button type="submit" className="w-full" disabled={!supabase || busy}>{busy ? t("processing") : titles[mode]}</Button>
     </form>
-    {mode === "login" && <><Button variant="secondary" className="mt-4 w-full" disabled={!supabase || busy} onClick={google}>{t("google")}</Button><Link className="mt-5 text-sm text-primary" href="/forgot-password">{t("forgotLink")}</Link><Link className="mt-3 text-sm text-primary" href="/register">{t("registerLink")}</Link></>}
-    {mode === "register" && <Link className="mt-5 text-sm text-primary" href="/login">{t("loginLink")}</Link>}
+    {mode === "login" && <><Button variant="secondary" className="mt-4 w-full" disabled={!supabase || busy} onClick={google}>{t("google")}</Button><Link className="mt-5 text-sm text-primary" href="/forgot-password">{t("forgotLink")}</Link><Link className="mt-3 text-sm text-primary" href={requestedNext?"/register?next="+encodeURIComponent(next):"/register"}>{t("registerLink")}</Link></>}
+    {mode === "register" && <Link className="mt-5 text-sm text-primary" href={requestedNext?"/login?next="+encodeURIComponent(next):"/login"}>{t("loginLink")}</Link>}
     {mode === "register" && success && <Button variant="secondary" className="mt-4" disabled={busy} onClick={resend}>{t("resend")}</Button>}
     {(mode === "forgot" || mode === "reset") && <Link className="mt-5 text-sm text-primary" href="/login">{t("backLogin")}</Link>}
   </main>;

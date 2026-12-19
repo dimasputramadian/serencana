@@ -1,6 +1,6 @@
 {
   "name": "serencana",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -9,7 +9,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:integration:phase02": "vitest run --config vitest.integration.config.ts",
+    "test:integration:phase02": "vitest run --config vitest.integration.config.ts tests/integration/phase02-rls.test.ts",
+    "test:integration:phase03": "vitest run --config vitest.integration.config.ts tests/integration/phase03a-workspace.test.ts",
     "test:watch": "vitest",
     "test:e2e": "playwright test"
   },

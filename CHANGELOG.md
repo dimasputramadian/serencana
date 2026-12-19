@@ -4,7 +4,11 @@ Semua perubahan penting pada Serencana dicatat di sini. Format mengikuti [Keep a
 
 ## [Unreleased]
 
-Belum ada perubahan setelah freeze kode `v0.2.0`.
+## [0.3.0] — 2026-12-19
+
+- Ruang kerja, templat, preferensi modul, navigasi responsif, undangan privat, anggota, dan alih kepemilikan.
+- Isolasi tenant dengan RLS, arsip, pemulihan, dan penghapusan lunak setelah autentikasi ulang.
+- Perbaikan pengalihan setelah login serta pengujian integrasi dan peramban dwibahasa.
 
 ## [0.2.0] - 2026-12-15
 

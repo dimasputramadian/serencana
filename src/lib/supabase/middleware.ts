@@ -37,7 +37,8 @@ export async function updateSupabaseSession(request: NextRequest) {
   );
 
   await supabase.auth.getClaims();
-  if (/^\/(dashboard|profile|settings|onboarding|reset-password)(\/|$)/.test(request.nextUrl.pathname)) {
+  if (request.nextUrl.pathname.startsWith("/join/") || request.nextUrl.searchParams.has("next")) response.headers.set("Referrer-Policy", "no-referrer");
+  if (/^\/(dashboard|w|join|profile|settings|onboarding|reset-password)(\/|$)/.test(request.nextUrl.pathname)) {
     response.headers.set("Cache-Control", "private, no-store");
   }
   return response;

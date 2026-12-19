@@ -44,6 +44,8 @@ Migration for profiles/preferences, protected routes, email verification/reset, 
 Gate: real login/logout/reset and OAuth test where credentials available, role escalation denied, invalid callback handled, no data retained across account switch. Report external provider setup if not tested.
 
 ### Phase 03 — Workspace and membership
+**Status (19 December 2026)** — [v0.3.0 code freeze](docs/phases/PHASE_03_FREEZE.md). Local automated checks passed. Development fixture cleanup, manual acceptance and external authentication sign-off remain open.
+
 Migrations for workspaces/members/invites/modules, constraints and RLS. Atomic create owner, invitation accept, secure token/code, role management, owner transfer, archive/leave/removal guards. Personal dashboard/workspace switcher. Template only enables released modules. Prepare future finance guards; enforce fully in phase 8/9.
 
 Gate: two users join, third/nonmember denied at database/API level, viewer read-only, expired/revoked invite rejected, no ownerless/duplicate membership, cross-tenant IDs rejected.

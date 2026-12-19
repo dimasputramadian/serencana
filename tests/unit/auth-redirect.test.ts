@@ -16,5 +16,6 @@ describe("Phase 02 auth continuation", () => {
     expect(onboardingDestination("/profile?tab=photo")).toBe("/onboarding?next=%2Fprofile%3Ftab%3Dphoto");
     expect(onboardingDestination("https://evil.example")).toBe("/onboarding");
     expect(onboardingDestination("//evil.example")).toBe("/onboarding");
+    expect(onboardingDestination("/folder/..//evil.example")).toBe("/onboarding");
   });
 });

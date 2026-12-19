@@ -23,7 +23,7 @@ export function safeNext(value: string | null | undefined): string {
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\") || /[\u0000-\u001f]/.test(value)) return "/dashboard";
   try {
     const url = new URL(value, "http://local.invalid");
-    if (url.origin !== "http://local.invalid" || url.pathname.startsWith("/auth/") || url.pathname === "/login") return "/dashboard";
+    if (url.origin !== "http://local.invalid" || url.pathname.startsWith("//") || url.pathname.startsWith("/auth/") || url.pathname === "/login") return "/dashboard";
     return url.pathname + url.search + url.hash;
   } catch { return "/dashboard"; }
 }
