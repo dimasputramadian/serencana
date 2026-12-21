@@ -1,4 +1,5 @@
 import React from "react";
+import { Expenses } from "../finance/dashboard";
 import { createRoot } from "react-dom/client";
 import { activeAccount, database, enqueue, type Local } from "./store";
 import type { Download, Mutation } from "./projection";
@@ -15,9 +16,9 @@ function unlocked() {
     /(^|; )sb-[^;]+-auth-token(\.\d+)?=/.test(document.cookie)
   );
 }
-function lockView(){
+function lockView() {
   root.render(null);
-  document.body.style.display="";
+  document.body.style.display = "";
   document.querySelector("main")?.removeAttribute("hidden");
 }
 async function refresh() {
@@ -80,6 +81,20 @@ function Workspace({ d }: { d: Download }) {
   return (
     <section>
       <h1>{d.name}</h1>
+      {d.enabled.includes("finance") && (
+        <Expenses
+          data={d}
+          actor={actor!}
+          id={id}
+          online={false}
+          blocked={!edit}
+          send={async (cmd) => {
+            if (!unlocked()) throw Error();
+            await enqueue(cmd);
+            await refresh();
+          }}
+        />
+      )}
       {d.enabled.includes("logistics") && (
         <Checklist
           data={d}

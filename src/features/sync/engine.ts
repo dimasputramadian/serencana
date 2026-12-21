@@ -99,7 +99,11 @@ export async function sync(
       )
         return "auth";
       const result = await client.rpc(
-        cmd.action.startsWith("logistics.") ? "logistics_write" : "board_write",
+        cmd.action === "expense.create"
+          ? "record_expense_with_splits"
+          : cmd.action.startsWith("logistics.")
+            ? "logistics_write"
+            : "board_write",
         { cmd },
       );
       if (result.error) {

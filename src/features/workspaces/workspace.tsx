@@ -8,6 +8,7 @@ import {Input} from "@/components/ui/input";
 import {Action,Editor,Failure,panel,field} from "./forms";
 import {Shell} from "./shell";
 import {Feed} from "@/features/collaboration/feed";
+import {Finance} from "../finance/client";
 import {LogisticsView} from "../logistics/client";
 import {Boards} from "@/features/boards/boards";
 import {words,type Space,type Invite,type Member} from "./model";
@@ -15,7 +16,7 @@ import {words,type Space,type Invite,type Member} from "./model";
 export async function Workspace({id,section:path}:{id:string;section:string}){
   const [section,boardId,...rest]=path.split("/");
   if(!z.uuid().safeParse(id).success||rest.length||(boardId&&(section!=="boards"||!z.uuid().safeParse(boardId).success))
-    ||(section!=="overview"&&section!=="members"&&section!=="settings"&&section!=="boards"&&section!=="logistics")) notFound();
+    ||(section!=="overview"&&section!=="members"&&section!=="settings"&&section!=="boards"&&section!=="logistics"&&section!=="finance")) notFound();
   const base="/w/"+id;
   const {supabase,user}=await requireAccount(base+(section==="overview"?"":"/"+path));
   const locale=await getRequestLocale();
@@ -40,8 +41,10 @@ export async function Workspace({id,section:path}:{id:string;section:string}){
   const invites:Invite[]=(links?.data??[]).filter(i=>!i.max_uses||i.use_count<i.max_uses);
   const enabled=!!moduleState.data?.some(x=>x.module_key==="board");
  const logistics=!!moduleState.data?.some(x=>x.module_key==="logistics");
- const download=section==="logistics"&&logistics?await supabase.rpc("workspace_download",{ws:id}):null;
-  return <Shell key={id+path} {...ctx} section={section} spaces={spaces} enabled={enabled} logistics={logistics}>
+ const finance=!!moduleState.data?.some(x=>x.module_key==="finance");
+ const download=(section==="finance"&&finance)||(section==="logistics"&&logistics)?await supabase.rpc("workspace_download",{ws:id}):null;
+  return <Shell key={id+path} {...ctx} section={section} spaces={spaces} enabled={enabled} logistics={logistics} finance={finance}>
+ {section==="finance"&&(download?.data?<Finance actor={user.id} initial={download.data}/>:<Failure denied={!finance}/> )}
  {section==="logistics"&&(download?.data?<LogisticsView actor={user.id} initial={download.data}/>:<Failure denied={!logistics}/> )}
     {moduleState.error?<Failure/>:section==="boards"&&<Boards {...ctx} supabase={supabase} boardId={boardId} members={members} enabled={enabled} role={me.role}/>}
     {section==="overview"&&<section className={panel}>

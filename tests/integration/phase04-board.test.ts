@@ -86,7 +86,7 @@ describe.sequential("Phase 04 PostgreSQL", () => {
     for (const file of readdirSync("supabase/migrations")
       .sort()
       .filter(
-        (x) => /phase0[234567].*sql$/.test(x) && !x.includes("avatars"),
+        (x) => /phase0[2345678].*sql$/.test(x) && !x.includes("avatars"),
       )) {
       await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
     }
@@ -421,6 +421,121 @@ describe.sequential("Phase 04 PostgreSQL", () => {
     expect(new Set(after.columns.map((c) => c.position)).size).toBe(4);
   });
 
+  it("checks allocations, idempotency, isolation, linked references and lifecycle", async () => {
+    await login(owner);
+    const room = await scalar("create_workspace('Ledger')");
+    await scalar(
+      "save_workspace($1,1,'edit','Ledger','','custom','home','{finance}')",
+      [room],
+    );
+    await db.exec("reset role");
+    for (const [id, role] of [
+      [member, "member"],
+      [admin, "admin"],
+      [viewer, "viewer"],
+    ])
+      await db.query(
+        "insert into workspace_members(workspace_id,user_id,role) values ($1,$2,$3)",
+        [room, id, role],
+      );
+    const mid = (user: string) =>
+      scalar(
+        "(select id from workspace_members where workspace_id=$1 and user_id=$2)",
+        [room, user],
+      );
+    const a = await mid(owner),
+      b = await mid(member),
+      c = await mid(admin);
+    await login(owner);
+    const eid = uuid(),
+      key = uuid();
+    const payload = {
+      title: "Trip",
+      amount_idr: 100001,
+      category: "Gear",
+      spent_on: "2026-12-21",
+      payer_id: a,
+      mode: "weighted",
+      shares: [
+        { member_id: b, input: 1 },
+        { member_id: c, input: 2 },
+      ],
+    };
+    const expense = (
+      changes: object = {},
+      action = "create",
+      baseVersion = 0,
+      operationId = uuid(),
+      entityId = eid,
+    ) =>
+      scalar("record_expense_with_splits($1)", [
+        JSON.stringify({
+          workspaceId: room,
+          accountId,
+          operationId,
+          action: "expense." + action,
+          baseVersion,
+          entityId,
+          payload: { ...payload, ...changes },
+        }),
+      ]);
+    const info = () =>
+      scalar<import("@/features/sync/projection").Download>(
+        "workspace_download($1)",
+        [room],
+      );
+    for (const invalid of [
+      { amount_idr: -1 },
+      { amount_idr: 1.2 },
+      { payer_id: peer },
+      { mode: "exact" },
+      { shares: [] },
+      { shares: [payload.shares[0], payload.shares[0]] },
+      { task_id: task },
+      { logistics_item_id: uuid() },
+    ])
+      await expect(expense(invalid)).rejects.toThrow();
+    expect((await info()).expenses).toHaveLength(0);
+    await expense({}, "create", 0, key);
+    await expense({}, "create", 0, key);
+    await expect(
+      expense({ amount_idr: 21 }, "create", 0, key),
+    ).rejects.toThrow();
+    expect(
+      (await info()).expenses![0]!.shares.map((x) => x.amount_idr).sort(),
+    ).toEqual([33334, 66667]);
+    await expect(expense({ mode: "exact" }, "edit", 1)).rejects.toThrow();
+    expect((await info()).expenses![0]!.version).toBe(1);
+    await expect(
+      scalar("save_workspace($1,2,'archive')", [room]),
+    ).rejects.toThrow();
+    await expect(
+      scalar("remove_workspace_member($1,$2)", [room, b]),
+    ).rejects.toThrow();
+    await login(outsider);
+    expect(await info()).toBeNull();
+    await login(viewer);
+    await expect(
+      expense({}, "create", 0, uuid(), uuid()),
+    ).rejects.toMatchObject(denied);
+    await login(member);
+    await expect(expense({}, "void", 1)).rejects.toMatchObject(denied);
+    await expect(db.exec("delete from public.expenses")).rejects.toMatchObject(
+      denied,
+    );
+    await login(owner);
+    await expense(
+      { mode: "selected", shares: [{ member_id: b, input: 1 }] },
+      "edit",
+      1,
+    );
+    await expect(expense({}, "void", 1)).rejects.toMatchObject({
+      code: "40001",
+    });
+    // settlement scenarios
+    await expense({}, "void", 2);
+    expect((await info()).expenses![0]!.voided).toBe(true);
+  });
   it("blocks removed members and disabled modules while retaining board history", async () => {
     await login(owner);
     await scalar("remove_workspace_member($1,$2)", [ws, peer]);

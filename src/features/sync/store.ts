@@ -73,6 +73,12 @@ export async function enqueue(cmd: Mutation) {
       const local = await loadLocal(actor, ws);
       const previous = (await pending(actor, ws)).at(-1);
       if (
+        cmd.action.startsWith("expense.") &&
+        (cmd.action !== "expense.create" ||
+          !local?.view.enabled.includes("finance"))
+      )
+        throw Error("Denied");
+      if (
         cmd.action.startsWith("logistics.") &&
         !local?.view.enabled.includes("logistics")
       )

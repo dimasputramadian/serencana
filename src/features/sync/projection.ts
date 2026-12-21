@@ -2,6 +2,7 @@ import type { Command, Snapshot, Card } from "../boards/model";
 import type { Member } from "../workspaces/model";
 import { between, ordered } from "../boards/domain/rank";
 import { applyItem, type Logistics, type Item } from "../logistics/model";
+import type { Expense, Audit, ExpenseCommand } from "../finance/model";
 export type Download = {
   id: string;
   name: string;
@@ -11,11 +12,34 @@ export type Download = {
   enabled: string[];
   boards: Snapshot[];
   items?: Item[];
+  expenses?: Expense[];
+  audit?: Audit[];
+  ledger?: number;
+  frozen?: number;
 };
-export type Mutation = Command | Logistics;
+export type Mutation = Command | Logistics | ExpenseCommand;
 export function project(original: Download, cmd: Mutation): Download {
   if (original.id !== cmd.workspaceId) throw Error("Workspace changed");
   const next = structuredClone(original);
+  if (cmd.action === "expense.create") {
+    if (!next.enabled.includes("finance")) return next;
+    if (!next.expenses?.some((e) => e.id === cmd.entityId)) {
+      const m = next.members.find((x) => x.user_id === cmd.accountId);
+      if (!m) throw Error("membership");
+      (next.expenses ??= []).unshift({
+        ...cmd.payload,
+        id: cmd.entityId,
+        version: 1,
+        created_by: m.id,
+        created_revision: 0,
+        voided: false,
+        pending: true,
+      });
+    }
+    return next;
+  }
+  if (cmd.action === "expense.edit" || cmd.action === "expense.void")
+    throw Error("online only");
   if (
     cmd.action === "logistics.create" ||
     cmd.action === "logistics.edit" ||
