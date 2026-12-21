@@ -64,6 +64,8 @@ export function LogoutButton({ accountId }: { accountId: string }) {
       else setMessage(t("logoutFailed"));
     } finally {
       if (signedOut) {
+        localStorage.removeItem("serencana.device.account");
+        document.cookie="serencana_offline_actor=; Max-Age=0; Path=/; SameSite=Lax";
         document.cookie = "serencana_locale=; Max-Age=0; Path=/; SameSite=Lax";
         document.cookie = "serencana_theme=; Max-Age=0; Path=/; SameSite=Lax";
         query.clear();

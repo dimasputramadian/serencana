@@ -67,3 +67,4 @@ desktop.ini
 
 # local temporary workspace (redirected TEMP for constrained environments)
 /.tmp/
+/public/offline/workspace.js

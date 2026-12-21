@@ -3,6 +3,8 @@
   "version": "0.3.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/offline.mjs",
+    "prebuild": "node scripts/offline.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

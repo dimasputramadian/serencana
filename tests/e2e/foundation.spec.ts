@@ -112,6 +112,6 @@ test.describe("Phase 01 Foundation Smoke & Verification", () => {
       return requests.flat().map((request) => new URL(request.url).pathname);
     });
     expect(cachedPaths).not.toContain("/");
-    expect(cachedPaths.every((path) => path.startsWith("/_next/static/") || path.startsWith("/icons/") || path === "/offline/index.html")).toBe(true);
+    expect(cachedPaths.every((path) => path.startsWith("/_next/static/") || path.startsWith("/icons/") || path === "/offline/index.html" || path === "/offline/workspace.js")).toBe(true);
   });
 });

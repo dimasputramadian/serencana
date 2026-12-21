@@ -36,9 +36,14 @@ export async function updateSupabaseSession(request: NextRequest) {
     },
   );
 
-  await supabase.auth.getClaims();
+  const {data}=await supabase.auth.getClaims();
+  const actor=data?.claims?.sub;
+  if(actor!==request.cookies.get("serencana_offline_actor")?.value){
+    if(actor)response.cookies.set("serencana_offline_actor",actor,{path:"/",sameSite:"lax",secure:request.nextUrl.protocol==="https:",maxAge:604800});
+    else response.cookies.delete("serencana_offline_actor");
+  }
   if (request.nextUrl.pathname.startsWith("/join/") || request.nextUrl.searchParams.has("next")) response.headers.set("Referrer-Policy", "no-referrer");
-  if (/^\/(dashboard|w|join|profile|settings|onboarding|reset-password)(\/|$)/.test(request.nextUrl.pathname)) {
+  if (/^\/(dashboard|w|join|profile|my-tasks|inbox|settings|onboarding|reset-password)(\/|$)/.test(request.nextUrl.pathname)) {
     response.headers.set("Cache-Control", "private, no-store");
   }
   return response;

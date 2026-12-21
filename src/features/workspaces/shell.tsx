@@ -6,6 +6,7 @@ import {useI18n} from "@/lib/i18n/context";
 import {LocaleSwitcher} from "@/components/ui/locale-switcher";
 import {Button} from "@/components/ui/button";
 import {Connection,field} from "./forms";
+import {WorkspaceSync} from "../sync/provider";
 import {words,icons,type Space} from "./model";
 
 export function Shell({spaces,space,section,actor,children,enabled}:{
@@ -44,11 +45,13 @@ export function Shell({spaces,space,section,actor,children,enabled}:{
         </nav>
       </aside>
       <main className="grid min-w-0 flex-1 content-start gap-5 p-4 sm:p-7">
+        <WorkspaceSync actor={actor} ws={space.id}>
         <Connection/>
         <p className="text-sm text-primary">{t("list")} / {t(section)}</p>
         <h1 className="text-3xl font-semibold"><span className="text-primary">{icons[space.icon]}</span> {space.name}</h1>
         {space.archived_at&&<p className="text-warning">{t("archived")}</p>}
         {children}
+        </WorkspaceSync>
       </main>
     </div>
   </div>;

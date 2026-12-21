@@ -14,6 +14,7 @@ import {
   type Command,
 } from "./model";
 import { writeBoard } from "./actions";
+import {useWorkspaceSync} from "../sync/provider";
 import { Lanes } from "./lanes";
 import { Editor, type EditorState, type Submit } from "./editor";
 import { between, ordered } from "./domain/rank";
@@ -66,7 +67,7 @@ const defaults = {
   archive: false,
 };
 export function Kanban({
-  initial,
+  initial:server,
   actor,
   workspaceId,
   members,
@@ -74,6 +75,9 @@ export function Kanban({
   boards,
   enabled,
 }: Props) {
+  const sync=useWorkspaceSync();
+  const cached=sync?.local?.view.boards.find(b=>b.board.id===server?.board.id);
+  const initial=cached??server;
   const { locale } = useI18n(),
     t = copy(locale);
   const router = useRouter();
@@ -91,9 +95,9 @@ export function Kanban({
     initial && pending?.action.endsWith(".move")
       ? preview(initial, pending)
       : initial;
-  const readOnly = role === "viewer" || !enabled;
-  const canWrite = !readOnly && online && !busy;
-  const manage = canWrite && role !== "member";
+  const readOnly = role === "viewer" || !enabled || !!sync?.blocked;
+  const canWrite = !readOnly && (online||!!cached) && !busy;
+  const manage = online&&canWrite && role !== "member";
   const editor = taskId ? { kind: "task" as const, id: taskId } : form;
   function open(state: EditorState) {
     setError("");
@@ -142,7 +146,8 @@ export function Kanban({
     setError("");
     start(async () => {
       try {
-        const result = await writeBoard(cmd);
+        const queued=!!cached&&!!sync&&/^(task|comment|check)\./.test(action);
+        const result = queued ? await sync.queue(cmd).then(()=>null) : await writeBoard(cmd);
         if (result !== "error") retry.current = null;
         if (result) {
           setError(t(result));
@@ -150,7 +155,7 @@ export function Kanban({
         }
         if (!/^(check|comment|file)\./.test(action)) close();
         if (action === "board.create") router.push(base + cmd.entityId);
-        else router.refresh();
+        else if(!queued) router.refresh();
       } catch {
         setError(t("error"));
       } finally {
@@ -340,9 +345,9 @@ export function Kanban({
             t={t}
             close={close}
             locale={locale}
-            readOnly={readOnly || !online}
+            readOnly={readOnly || (!online&&!cached)}
             busy={busy}
-            error={!online ? t("offline") : error}
+            error={!online&&!cached ? t("offline") : error}
           />
         )
       )}

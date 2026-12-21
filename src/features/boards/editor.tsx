@@ -49,6 +49,7 @@ export function Editor({
   locale,
 }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const originalVersion=useRef(data?.tasks.find(x=>x.id===state.id)?.version);
   const task =
     state.kind === "task"
       ? data?.tasks.find((x) => x.id === state.id)
@@ -87,7 +88,7 @@ export function Editor({
       submit(task ? "task.edit" : "task.create", id, {
         name,
         columnId: state.columnId,
-        version: task?.version,
+        version: originalVersion.current,
         description: form.get("description"),
         priority: Number(form.get("priority")),
         start: form.get("start"),

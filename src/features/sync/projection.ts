@@ -1,0 +1,98 @@
+import type { Command, Snapshot, Card } from "../boards/model";
+import type { Member } from "../workspaces/model";
+import { between, ordered } from "../boards/domain/rank";
+export type Download = {
+  id: string;
+  name: string;
+  archived: boolean;
+  revision: number;
+  members: Member[];
+  enabled: string[];
+  boards: Snapshot[];
+};
+export type Mutation = Command;
+export function project(original: Download, cmd: Mutation): Download {
+  const next = structuredClone(original);
+  const { entityId: id, action, payload: p } = cmd;
+  const s = next.boards.find((x) => x.board.id === cmd.boardId);
+  if (!s) return next;
+  const author = next.members.find((m) => m.user_id === cmd.accountId)?.id;
+  if (!author) throw Error("membership");
+  const card = s.tasks.find((x) => x.id === id);
+  if (action === "check.add") {
+    (s.checks ??= []).push({
+      id,
+      task_id: String(p.taskId),
+      member_id: p.memberId ? String(p.memberId) : null,
+      parent_id: p.parent ? String(p.parent) : null,
+      title: String(p.text),
+      done: false,
+      version: 1,
+    });
+  } else if (action === "check.toggle") {
+    const row = s.checks?.find((x) => x.id === id);
+    if (row) {
+      row.done = Boolean(p.done);
+      row.version++;
+    }
+  } else if (action === "check.remove") {
+    s.checks = s.checks?.filter((x) => x.id !== id);
+  } else if (action === "comment.add") {
+    (s.comments ??= []).push({
+      id,
+      task_id: String(p.taskId),
+      body: String(p.text),
+      mentions: (p.mentions as string[]) ?? [],
+      parent_id: p.parent ? String(p.parent) : null,
+      author_id: author,
+      created_at: new Date().toISOString(),
+    });
+  } else if (action.startsWith("task.")) {
+    const details = {
+      title: String(p.name),
+      description: String(p.description ?? ""),
+      start_date: p.start ? String(p.start) : null,
+      due_date: p.due ? String(p.due) : null,
+      priority: Number(p.priority),
+      labels: (p.labels as string[]) ?? [],
+      members: (p.members as string[]) ?? [],
+    };
+    if (action === "task.create" && !card)
+      s.tasks.push({
+        id,
+        ...details,
+        column_id: String(p.columnId),
+        version: 1,
+        position: "",
+        archived_at: null,
+      });
+    if (card) {
+      card.version++;
+      if (action === "task.edit") Object.assign(card, details);
+      if (action === "task.archive")
+        card.archived_at = new Date().toISOString();
+      if (action === "task.restore") card.archived_at = null;
+      if (action === "task.delete")
+        s.tasks = s.tasks.filter((x) => x.id !== id);
+    }
+    if (action === "task.move" || action === "task.create") {
+      const target = s.tasks.find((x) => x.id === id);
+      const group = s.tasks.filter(
+        (x) => x.column_id === p.columnId && x.id !== id,
+      );
+      const at = p.before
+        ? group.findIndex((x) => x.id === p.before)
+        : group.length;
+      if (target) {
+        target.column_id = String(p.columnId);
+        target.position =
+          between(group[at - 1]?.position, group[at]?.position) ??
+          group[at]?.position ??
+          "z".repeat(32);
+        s.tasks.sort(ordered<Card>);
+      }
+    }
+    s.board.version++;
+  } else throw Error("online only");
+  return next;
+}

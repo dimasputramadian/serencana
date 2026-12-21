@@ -29,7 +29,9 @@ async function scalar<T = string>(sql: string, params: unknown[] = []) {
   return (await db.query<{ value: T }>("select " + sql + " as value", params))
     .rows[0]!.value;
 }
+let accountId: string;
 async function login(id: string) {
+  accountId = id;
   await db.exec("reset role; set role authenticated");
   await scalar("set_config('test.actor',$1,false)", [id]);
 }
@@ -44,6 +46,7 @@ const send = (
 ) =>
   scalar("board_write($1::jsonb)", [
     JSON.stringify({
+      accountId,
       workspaceId: ws,
       boardId,
       action,
@@ -55,9 +58,21 @@ const send = (
   ]);
 const denied = { code: "42501" };
 describe.sequential("Phase 04 PostgreSQL", () => {
+  it("gates snapshots and channel topics and rejects swapped actors", async () => {
+    await login(outsider);
+    await scalar("set_config('test.topic',$1,false)", ["workspace:" + ws]);
+    expect(await scalar("workspace_topic()")).toBe(false);
+    expect(await scalar("workspace_download($1)", [ws])).toBeNull();
+    await login(owner);
+    expect(await scalar("workspace_topic()")).toBe(true);
+    expect(await scalar("workspace_download($1)->>'id'", [ws])).toBe(ws);
+    await expect(
+      scalar("board_write($1)", [JSON.stringify({ accountId: member })]),
+    ).rejects.toMatchObject(denied);
+  });
   beforeAll(async () => {
     await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
-      create schema auth;
+      create schema auth; create schema realtime; create table realtime.messages(extension text);create function realtime.topic() returns text language sql as $$select current_setting('test.topic',true)$$;create publication supabase_realtime;
       create schema storage;
       create table storage.objects(bucket_id text,name text,owner_id text);
       alter table storage.objects enable row level security;
@@ -70,7 +85,7 @@ describe.sequential("Phase 04 PostgreSQL", () => {
       grant usage on schema auth to authenticated;`);
     for (const file of readdirSync("supabase/migrations")
       .sort()
-      .filter((x) => /phase0[2345].*sql$/.test(x) && !x.includes("avatars"))) {
+      .filter((x) => /phase0[23456].*sql$/.test(x) && !x.includes("avatars"))) {
       await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
     }
     for (const id of users)
