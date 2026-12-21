@@ -9,8 +9,8 @@ import {Connection,field} from "./forms";
 import {WorkspaceSync} from "../sync/provider";
 import {words,icons,type Space} from "./model";
 
-export function Shell({spaces,space,section,actor,children,enabled}:{
-  spaces:Space[];space:Space;section:"overview"|"members"|"settings"|"boards";actor:string;children:ReactNode;enabled:boolean
+export function Shell({spaces,space,section,actor,children,enabled,logistics}:{
+  spaces:Space[];space:Space;section:"overview"|"members"|"settings"|"boards"|"logistics";logistics:boolean;actor:string;children:ReactNode;enabled:boolean
 }){
   const {locale,t:common}=useI18n();
   const t=words(locale);
@@ -37,10 +37,10 @@ export function Shell({spaces,space,section,actor,children,enabled}:{
           </select>
         </label>
         <nav aria-label={t("nav")} className="grid gap-1">
-          {(["overview","boards","members","settings"] as const).map((key,i)=>(enabled||key!=="boards")&&<Link key={key} title={t(key)} aria-label={t(key)}
+          {(["overview","boards","members","settings","logistics"] as const).map((key,i)=>(enabled||key!=="boards")&&(logistics||key!=="logistics")&&<Link key={key} title={t(key)} aria-label={t(key)}
             aria-current={section===key?"page":undefined} href={base+(i?"/"+key:"")}
             className="flex min-h-11 items-center gap-3 rounded-md px-3 hover:bg-surface-raised aria-[current]:bg-surface-raised aria-[current]:text-primary">
-            <span aria-hidden>{["◫","▥","♙","⚙"][i]}</span><span className={closed?"lg:hidden":""}>{t(key)}</span></Link>)}
+            <span aria-hidden>{["◫","▥","♙","⚙","✓"][i]}</span><span className={closed?"lg:hidden":""}>{t(key)}</span></Link>)}
           <Link href="/dashboard" className="mt-4 border-t border-border p-3" aria-label={common("dashboard")}>← <span className={closed?"lg:hidden":""}>{common("dashboard")}</span></Link>
         </nav>
       </aside>

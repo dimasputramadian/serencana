@@ -25,7 +25,7 @@ const labels = {
   travel:["Perjalanan","Travel"], shared_living:["Rumah bersama","Shared living"], custom:["Kustom","Custom"],
   compass:["Kompas","Compass"],mountain:["Gunung","Mountain"],home:["Rumah","Home"],flag:["Bendera","Flag"],sun:["Matahari","Sun"],book:["Buku","Book"],
   board:["Papan","Board"], logistics:["Logistik","Logistics"], finance:["Keuangan","Finance"], budget:["Anggaran","Budget"], calendar:["Kalender","Calendar"], notes:["Catatan","Notes"], files:["Berkas","Files"],
-  boards:["Papan","Boards"], modules:["Preferensi modul","Module preferences"], later:["Papan tersedia. Pilihan lain disimpan untuk nanti. Anggaran memerlukan Keuangan.","Boards are available. Other preferences are saved for later. Budget requires Finance."],
+  boards:["Papan","Boards"], modules:["Preferensi modul","Module preferences"], later:["Papan dan Logistik tersedia. Pilihan lain disimpan untuk nanti. Anggaran memerlukan Keuangan.","Boards and Logistics are available. Other preferences are saved for later. Budget requires Finance."],
   overview:["Ringkasan","Overview"], members:["Anggota","Members"], settings:["Pengaturan ruang","Workspace settings"],
   owner:["Pemilik","Owner"],admin:["Admin","Admin"],member:["Anggota","Member"],viewer:["Pengamat","Viewer"],you:["Anda","You"],
   edit:["Simpan perubahan","Save changes"], archive:["Arsipkan","Archive"],restore:["Pulihkan","Restore"],archived:["Diarsipkan","Archived"],

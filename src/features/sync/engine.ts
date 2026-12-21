@@ -42,15 +42,12 @@ export async function sync(
     const revoked = async () => {
       await db.transaction("rw", db.metadata, db.outbox, async () => {
         await db.metadata.delete(key(ws));
-        await db.outbox
-          .where("workspaceId")
-          .equals(ws)
-          .modify({
-            status: "rejected",
-            lastError: "revoked",
-            payloadJson: "{}",
-            payloadHash: "",
-          });
+        await db.outbox.where("workspaceId").equals(ws).modify({
+          status: "rejected",
+          lastError: "revoked",
+          payloadJson: "{}",
+          payloadHash: "",
+        });
       });
       notify();
       return "rejected" as const;
@@ -62,6 +59,16 @@ export async function sync(
     };
     if (!local && !options.download && !queue.length) return "ready";
     let remote = await pull();
+    // A new grant must not replay edits from a revoked membership.
+    if (remote && queue.some((op) => op.lastError === "revoked")) {
+      await db.outbox.bulkDelete(
+        queue
+          .filter((op) => op.lastError === "revoked")
+          .map((op) => op.operationId),
+      );
+      for (let i = queue.length - 1; i >= 0; i--)
+        if (queue[i]?.lastError === "revoked") queue.splice(i, 1);
+    }
     if (!remote) return revoked();
     if (options.discard && options.discard === queue[0]?.operationId) {
       await db.outbox.delete(options.discard);
@@ -91,7 +98,10 @@ export async function sync(
         (await computePayloadHash(op.payloadJson)) !== op.payloadHash
       )
         return "auth";
-      const result = await client.rpc("board_write", { cmd });
+      const result = await client.rpc(
+        cmd.action.startsWith("logistics.") ? "logistics_write" : "board_write",
+        { cmd },
+      );
       if (result.error) {
         const code = result.error.code;
         status =

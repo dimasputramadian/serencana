@@ -15,9 +15,14 @@ function unlocked() {
     /(^|; )sb-[^;]+-auth-token(\.\d+)?=/.test(document.cookie)
   );
 }
+function lockView(){
+  root.render(null);
+  document.body.style.display="";
+  document.querySelector("main")?.removeAttribute("hidden");
+}
 async function refresh() {
   if (!actor || !unlocked()) {
-    root.render(null);
+    lockView();
     return;
   }
   const rows = await database(actor)
@@ -25,14 +30,14 @@ async function refresh() {
     .startsWith("download:")
     .toArray();
   const data = rows.map((r) => (JSON.parse(r.valueJson) as Local).view);
-  if (!unlocked() || !data.length) return;
+  if (!unlocked() || !data.length) return lockView();
   document.body.style.display = "block";
   document.querySelector("main")?.setAttribute("hidden", "");
   root.render(
     <div style={{ maxWidth: 780, margin: "auto", padding: 16 }}>
       <style>
         {
-          "button,input,select,textarea{padding:.65rem;margin:.25rem;background:#272D3D;color:inherit;border:1px solid #756657;border-radius:.5rem;max-width:95%} article{padding:1rem;background:#1B1F2B;margin-bottom:1rem;border-radius:1rem;overflow-wrap:anywhere}"
+          "*{box-sizing:border-box}form,label{display:grid;gap:.3rem}form{margin:1rem 0}button,input,select,textarea{padding:.65rem;margin:.25rem;background:#272D3D;color:inherit;border:1px solid #756657;border-radius:.5rem;max-width:95%} article{padding:1rem;background:#1B1F2B;margin-bottom:1rem;border-radius:1rem;overflow-wrap:anywhere}"
         }
       </style>
       <p>
@@ -55,12 +60,19 @@ async function queue(cmd: Mutation) {
     alert(id ? "Gagal menyimpan" : "Unable to save");
   }
 }
+window.addEventListener("focus", () => {
+  if (!unlocked()) lockView();
+  else void refresh();
+});
+if (typeof BroadcastChannel !== "undefined")
+  new BroadcastChannel("serencana-data").onmessage = () => void refresh();
 window.addEventListener("storage", () => {
   if (!unlocked()) location.reload();
 });
 window.addEventListener("online", () => location.reload());
 window.addEventListener("pageshow", () => void refresh());
 void refresh();
+import { Checklist } from "../logistics/list";
 function Workspace({ d }: { d: Download }) {
   const edit =
     !d.archived &&
@@ -68,9 +80,22 @@ function Workspace({ d }: { d: Download }) {
   return (
     <section>
       <h1>{d.name}</h1>
+      {d.enabled.includes("logistics") && (
+        <Checklist
+          data={d}
+          id={id}
+          actor={actor!}
+          blocked={!edit}
+          send={async (cmd) => {
+            if (!unlocked()) throw Error();
+            await enqueue(cmd);
+            await refresh();
+          }}
+        />
+      )}
       {d.boards.map((s) => {
         const send = (
-          action: Mutation["action"],
+          action: import("../boards/model").Action,
           entityId: string,
           payload: Record<string, unknown>,
         ) =>

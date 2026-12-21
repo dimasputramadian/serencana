@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { closeAccountLocalDb } from "@/lib/offline/db";
 import { sync } from "@/features/sync/engine";
-import { activeAccount, database, unlockKey } from "@/features/sync/store";
+import { activeAccount, database, lockDownloads } from "@/features/sync/store";
 
 export function AccountSessionBridge() {
   const query = useQueryClient();
@@ -43,9 +43,9 @@ export function AccountSessionBridge() {
       const nextId = session?.user.id ?? null;
       if (
         typeof window !== "undefined" &&
-        (!nextId || localStorage.getItem(unlockKey) !== nextId)
+        (!nextId || (activeAccount() && activeAccount() !== nextId))
       )
-        localStorage.removeItem(unlockKey);
+        lockDownloads();
       if (currentId !== nextId) {
         const previous = currentId;
         if (previous) closeAccountLocalDb(previous);

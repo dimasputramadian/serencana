@@ -4,6 +4,9 @@ Semua perubahan penting pada Serencana dicatat di sini. Format mengikuti [Keep a
 
 ## [Unreleased]
 
+- Fase 07 menambahkan daftar logistik, progres kesiapan, PIC, estimasi rupiah, dan tautan tugas dengan dukungan luring.
+- Fase 06 menambahkan kehadiran anggota, unduhan ruang kerja, antrean perubahan per akun, sinkronisasi, dan penanganan konflik.
+
 - Fase 05 menambahkan subtugas, diskusi berutas, sebutan anggota, lampiran privat, riwayat aktivitas, notifikasi, dan daftar subtugas pribadi.
 
 - Fase 04 menghadirkan beberapa papan per ruang kerja, kolom kustom, urutan persisten, dan pemindahan dengan tetikus, sentuhan, papan ketik, atau menu.

@@ -1,6 +1,7 @@
 import type { Command, Snapshot, Card } from "../boards/model";
 import type { Member } from "../workspaces/model";
 import { between, ordered } from "../boards/domain/rank";
+import { applyItem, type Logistics, type Item } from "../logistics/model";
 export type Download = {
   id: string;
   name: string;
@@ -9,11 +10,21 @@ export type Download = {
   members: Member[];
   enabled: string[];
   boards: Snapshot[];
+  items?: Item[];
 };
-export type Mutation = Command;
+export type Mutation = Command | Logistics;
 export function project(original: Download, cmd: Mutation): Download {
+  if (original.id !== cmd.workspaceId) throw Error("Workspace changed");
   const next = structuredClone(original);
-  const { entityId: id, action, payload: p } = cmd;
+  if (
+    cmd.action === "logistics.create" ||
+    cmd.action === "logistics.edit" ||
+    cmd.action === "logistics.delete"
+  ) {
+    next.items = applyItem(next.items ?? [], cmd);
+    return next;
+  }
+  const { entityId: id, action, payload: p } = cmd as Command;
   const s = next.boards.find((x) => x.board.id === cmd.boardId);
   if (!s) return next;
   const author = next.members.find((m) => m.user_id === cmd.accountId)?.id;

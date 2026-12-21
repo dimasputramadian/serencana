@@ -85,7 +85,9 @@ describe.sequential("Phase 04 PostgreSQL", () => {
       grant usage on schema auth to authenticated;`);
     for (const file of readdirSync("supabase/migrations")
       .sort()
-      .filter((x) => /phase0[23456].*sql$/.test(x) && !x.includes("avatars"))) {
+      .filter(
+        (x) => /phase0[234567].*sql$/.test(x) && !x.includes("avatars"),
+      )) {
       await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
     }
     for (const id of users)
@@ -217,6 +219,90 @@ describe.sequential("Phase 04 PostgreSQL", () => {
     });
   });
 
+  it("isolates logistics links and checks receipts, stale versions, permissions and soft delete", async () => {
+    await login(owner);
+    await scalar(
+      "save_workspace($1,1,'edit','Alpha','','custom','home','{board,logistics}')",
+      [ws],
+    );
+    const other = await scalar(
+      "(select id from workspace_members where workspace_id=$1)",
+      [foreign],
+    );
+    const entityId = uuid(),
+      operationId = uuid();
+    const payload = {
+      name: "Tent",
+      category: "Gear",
+      quantity: 1,
+      unit: "pcs",
+      status: "pending",
+      notes: "",
+      task_id: task,
+      pic_id: peer,
+      estimated_idr: 160000,
+    };
+    const write = (
+      changes: object = {},
+      baseVersion = 0,
+      op = uuid(),
+      action = baseVersion ? "edit" : "create",
+      workspaceId = ws,
+    ) =>
+      scalar("logistics_write($1)", [
+        JSON.stringify({
+          accountId,
+          workspaceId,
+          entityId,
+          operationId: op,
+          baseVersion,
+          action: "logistics." + action,
+          payload: { ...payload, ...changes },
+        }),
+      ]);
+    await expect(write({}, 0, uuid(), "create", foreign)).rejects.toMatchObject(
+      denied,
+    );
+    await scalar(
+      "save_workspace($1,1,'edit','Beta','','custom','home','{logistics}')",
+      [foreign],
+    );
+    await expect(write({}, 0, uuid(), "create", foreign)).rejects.toMatchObject(
+      { code: "22023" },
+    );
+    await expect(
+      write({ pic_id: null }, 0, uuid(), "create", foreign),
+    ).rejects.toMatchObject({ code: "22023" });
+    await login(member);
+    for (const change of [
+      { pic_id: other },
+      { estimated_idr: 1.5 },
+      { quantity: 0 },
+      { status: "invalid" },
+    ])
+      await expect(write(change)).rejects.toThrow();
+    expect(await write({}, 0, operationId)).toBe(entityId);
+    expect(await write({}, 0, operationId)).toBe(entityId);
+    await expect(write({ quantity: 2 }, 0, operationId)).rejects.toMatchObject({
+      code: "22023",
+    });
+    await write({ status: "ready" }, 1);
+    await expect(write({}, 1)).rejects.toMatchObject({ code: "40001" });
+    await login(viewer);
+    expect(
+      await scalar("workspace_download($1)->'items'->0->>'status'", [ws]),
+    ).toBe("ready");
+    await expect(write({}, 2)).rejects.toMatchObject(denied);
+    await expect(
+      db.exec("delete from public.logistics_items"),
+    ).rejects.toMatchObject(denied);
+    await login(outsider);
+    expect(await scalar("(select count(*)::int from logistics_items)")).toBe(0);
+    await expect(write({}, 2)).rejects.toMatchObject(denied);
+    await login(admin);
+    await write({}, 2, uuid(), "delete");
+    expect(await scalar("(select count(*)::int from logistics_items)")).toBe(0);
+  });
   it("checks reply scope, recipient privacy, membership, private files and immutable activity", async () => {
     await login(member);
     const root = uuid(),
@@ -342,7 +428,7 @@ describe.sequential("Phase 04 PostgreSQL", () => {
     expect(await snapshot()).toBeNull();
     await login(owner);
     await scalar(
-      "save_workspace($1,1,'edit','Alpha','','custom','home','{}')",
+      "save_workspace($1,2,'edit','Alpha','','custom','home','{}')",
       [ws],
     );
     await expect(

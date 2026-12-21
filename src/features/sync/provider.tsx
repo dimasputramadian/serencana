@@ -84,7 +84,8 @@ export function WorkspaceSync({
           return;
         }
         await refresh();
-        if (options.manual || result === "synced") router.refresh();
+        if (options.manual || result === "synced" || result === "ready")
+          router.refresh();
       } catch {
         setStatus("failed");
       } finally {
@@ -139,8 +140,12 @@ export function WorkspaceSync({
         setDenied(true);
         return;
       }
-      localStorage.setItem(unlockKey, actor);
-      update();
+      try {
+        localStorage.setItem(unlockKey, actor);
+        update();
+      } catch {
+        setStatus("failed");
+      }
       channel
         .on(
           "postgres_changes",
@@ -289,9 +294,10 @@ function Conflict({
   const id = useI18n().locale === "id";
   const cmd: Mutation = JSON.parse(op.payloadJson);
   const board = local?.confirmed.boards.find((b) => b.board.id === cmd.boardId);
-  const server =
-    board?.tasks.find((t) => t.id === op.entityId) ??
-    board?.checks?.find((t) => t.id === op.entityId);
+  const server = cmd.action?.startsWith("logistics.")
+    ? local?.confirmed.items?.find((i) => i.id === op.entityId)
+    : (board?.tasks.find((t) => t.id === op.entityId) ??
+      board?.checks?.find((t) => t.id === op.entityId));
   return (
     <section className="grid min-w-0 gap-3 rounded border border-warning p-3">
       <h3>

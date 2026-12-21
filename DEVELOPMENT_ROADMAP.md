@@ -70,6 +70,8 @@ Implement authorized channels, reconnect catch-up, Dexie workspace download, loc
 Gate: two browser contexts receive authorized updates; download then offline reload; local writes survive closing/reopening; reconnect sync; simulate server commit with lost response; no duplicate; conflicting edits and delete/edit handled; viewer and revoked-member writes rejected; no private Cache Storage leak. Browser fallback documented.
 
 ### Phase 07 — Logistics
+
+Phases 04–07 are development baselines. See [migration order and acceptance plan](docs/phases/PHASE_07_REPORT.md). Hosted verification and UAT remain open.
 CRUD item, category, quantity/unit, PIC, deadline, status, progress, estimated cost, linked task. Integrate local storage, outbox, realtime, activity. Prepare convert-to-expense form only after finance exists (hide unavailable action until then).
 
 Gate: two clients update checklist, offline status persists, conflicts resolved, cross-tenant links rejected, zero-item progress and responsive view correct.

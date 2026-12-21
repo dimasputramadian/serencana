@@ -13,6 +13,14 @@ export function activeAccount() {
     return null;
   }
 }
+export function lockDownloads() {
+  document.cookie = "serencana_offline_actor=; Max-Age=0; Path=/; SameSite=Lax";
+  try {
+    window.localStorage.removeItem(unlockKey);
+  } catch {
+    /* Storage is unavailable. The account cookie is already cleared. */
+  }
+}
 export function database(actor: string) {
   if (actor !== activeAccount()) throw Error("Account changed");
   const db = getAccountLocalDb(actor);
@@ -64,6 +72,11 @@ export async function enqueue(cmd: Mutation) {
     await db.transaction("rw", db.metadata, db.outbox, async () => {
       const local = await loadLocal(actor, ws);
       const previous = (await pending(actor, ws)).at(-1);
+      if (
+        cmd.action.startsWith("logistics.") &&
+        !local?.view.enabled.includes("logistics")
+      )
+        throw Error("Disabled");
       if (
         !local ||
         local.view.archived ||

@@ -1,4 +1,5 @@
 "use client";
+import { lockDownloads } from "../sync/store";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -64,8 +65,7 @@ export function LogoutButton({ accountId }: { accountId: string }) {
       else setMessage(t("logoutFailed"));
     } finally {
       if (signedOut) {
-        localStorage.removeItem("serencana.device.account");
-        document.cookie="serencana_offline_actor=; Max-Age=0; Path=/; SameSite=Lax";
+        lockDownloads();
         document.cookie = "serencana_locale=; Max-Age=0; Path=/; SameSite=Lax";
         document.cookie = "serencana_theme=; Max-Age=0; Path=/; SameSite=Lax";
         query.clear();
