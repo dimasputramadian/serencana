@@ -2,8 +2,8 @@
 // Caches ONLY versioned static assets and the public offline fallback.
 // NEVER caches /api/*, /auth/*, Supabase endpoints, signed URLs, or private data.
 
-const CACHE_NAME = "serencana-shell-v9";
-const SHELL_ASSETS = ["/offline/index.html", "/offline/workspace.js", "/icons/icon-provisional.svg"];
+const CACHE_NAME = "serencana-shell-v10";
+const SHELL_ASSETS = ["/offline/index.html", "/offline/workspace.js", "/icons/icon-provisional.svg", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -47,6 +47,8 @@ function isCacheableStaticRequest(request) {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
 
+  const url=new URL(request.url);
+  if(request.method!=="GET"||url.origin!==self.location.origin||request.headers.has("authorization")||/^\/(api|auth)(\/|$)/.test(url.pathname))return;
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request).catch(() => caches.match("/offline/index.html")),

@@ -81,12 +81,13 @@ describe.sequential("Phase 04 PostgreSQL", () => {
       create table storage.buckets(id text,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
       create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb);
       create function auth.uid() returns uuid language sql stable as $$select current_setting('test.actor',true)::uuid$$;
-      create function auth.jwt() returns jsonb language sql stable as $$select '{}'::jsonb$$;
+      create function auth.jwt() returns jsonb language sql stable as $$select case when current_setting('test.amr',true)='yes' then jsonb_build_object('amr',jsonb_build_array(jsonb_build_object('method','password','timestamp',floor(extract(epoch from now()))))) else '{}'::jsonb end$$;
       grant usage on schema auth to authenticated;`);
     for (const file of readdirSync("supabase/migrations")
       .sort()
       .filter(
-        (x) => /phase0[23456789].*sql$/.test(x) && !x.includes("avatars"),
+        (x) =>
+          /phase(?:0[23456789]|10).*sql$/.test(x) && !x.includes("avatars"),
       )) {
       await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
     }
@@ -566,8 +567,30 @@ describe.sequential("Phase 04 PostgreSQL", () => {
           payload: { recipient_id: a, amount_idr: amount },
         }),
       ]);
+    const receipt = uuid() + "-file.pdf",
+      receiptPath = room + "/expense/" + debt + "/" + receipt;
+    await db.query(
+      "insert into storage.objects values('workspace-files',$1,auth.uid()::text)",
+      [receiptPath],
+    );
+    await scalar("link_receipt($1,$2,$3)", [room, debt, receipt]);
+    const visible = (path: string) =>
+      scalar("(select count(*)::int from storage.objects where name=$1)", [
+        path,
+      ]);
+    expect(await visible(receiptPath)).toBe(1);
+    await login(viewer);
+    expect(await visible(receiptPath)).toBe(0);
+    await login(outsider);
+    expect(await visible(receiptPath)).toBe(0);
+    await login(owner);
     await scalar("payment_details($1,$2,'test bank')", [room, a]);
     await login(member);
+    await scalar("set_config('test.amr','yes',false)");
+    await expect(
+      scalar("erase_account($1,$2)", [member, member + "@example.com"]),
+    ).rejects.toMatchObject({ code: "23514" });
+    await scalar("set_config('test.amr','no',false)");
     const revision = (await info()).ledger!;
     await expect(pay("propose", revision, 101)).rejects.toThrow();
     await pay("propose", revision);
@@ -578,6 +601,18 @@ describe.sequential("Phase 04 PostgreSQL", () => {
       scalar("payment_details($1,$2)", [room, a]),
     ).rejects.toMatchObject(denied);
     await expect(pay("submit", 1)).rejects.toMatchObject(denied);
+    await login(member);
+    const proof = uuid() + "-file.png",
+      proofPath = room + "/settlement/" + sid + "/" + proof;
+    await db.query(
+      "insert into storage.objects values('workspace-files',$1,auth.uid()::text)",
+      [proofPath],
+    );
+    await scalar("link_proof($1,$2,$3)", [room, sid, proof]);
+    await login(admin);
+    expect(await visible(proofPath)).toBe(0);
+    await login(owner);
+    expect(await visible(proofPath)).toBe(1);
     await login(member);
     await pay("submit", 1);
     await expect(pay("confirm", 2)).rejects.toMatchObject(denied);
@@ -610,6 +645,63 @@ describe.sequential("Phase 04 PostgreSQL", () => {
       ledger.settlements!.filter((s) => s.status === "confirmed"),
     ).toHaveLength(2);
     await scalar("save_workspace($1,2,'archive')", [room]);
+  });
+  it("enforces database grants, reauthentication, ownership and financial retention", async () => {
+    await login(owner);
+    await expect(
+      scalar("erase_account($1,$2)", [owner, owner + "@example.com"]),
+    ).rejects.toMatchObject(denied);
+    await scalar("set_config('test.amr','yes',false)");
+    await expect(
+      scalar("erase_account($1,$2)", [owner, owner + "@example.com"]),
+    ).rejects.toMatchObject({ code: "23514" });
+    expect(await scalar("account_export()->'memberships' is not null")).toBe(
+      true,
+    );
+    for (const table of [
+      "finance_audit",
+      "expense_splits",
+      "settlements",
+      "payment_methods",
+      "account_erasure_jobs",
+    ]) {
+      await expect(
+        db.exec("delete from public." + table),
+      ).rejects.toMatchObject(denied);
+    }
+    await expect(scalar("finance_actor('{}')")).rejects.toMatchObject(denied);
+    await login(outsider);
+    await expect(
+      scalar("erase_account($1,$2)", [owner, owner + "@example.com"]),
+    ).rejects.toMatchObject(denied);
+    await scalar("erase_account($1,$2)", [outsider, outsider + "@example.com"]);
+    expect(await scalar("account_active()")).toBe(false);
+    expect(await scalar("account_export()")).toBeNull();
+    await db.exec("reset role");
+    expect(
+      await scalar(
+        "(select count(*)::int from account_erasure_jobs where user_id=$1)",
+        [outsider],
+      ),
+    ).toBe(1);
+    await db.query(
+      "update auth.users set email='changed@example.com' where id=$1",
+      [outsider],
+    );
+    expect(
+      await scalar("(select email from profiles where id=$1)", [outsider]),
+    ).toBe("");
+    expect(
+      await scalar(
+        "(select count(*)::int from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and relkind='r' and not relrowsecurity)",
+      ),
+    ).toBe(0);
+    await db.exec("set role anon");
+    await expect(scalar("account_export()")).rejects.toMatchObject(denied);
+    await expect(scalar("settlement_write('{}')")).rejects.toMatchObject(
+      denied,
+    );
+    await login(owner);
   });
   it("blocks removed members and disabled modules while retaining board history", async () => {
     await login(owner);

@@ -87,6 +87,8 @@ Implement balance query and pure greedy matching; payment method restricted acce
 Gate: sum balances zero, suggested graph reproducible, partial and full settlement correct, only recipient confirms, concurrent excess/duplicate confirms rejected or idempotent, unresolved external payment clearly flagged, no confirmed payment offline, archive guard verified. V0.2 internal release.
 
 ### Phase 10 — MVP hardening and beta
+
+Development baseline through Phase 10. See [manual migration order and beta gates](docs/phases/PHASE_10_REPORT.md). Hosted verification and manual sign-off are still required.
 Perform RLS/storage/RPC security review with real roles, integration and E2E suite; offline conflict/retry/account switch/eviction tests; PWA install on supported devices; mobile and desktop UAT, accessibility and performance baseline, locale consistency, privacy/account export/deletion, safe logs and backup/restore review. Document staging/prod env, migrations, OAuth redirects, domain/manifest, rollback and known limitations. Deploy only with explicit authorization; production and beta not equivalent to preview.
 
 Gate: all section 16 PRD MVP checks pass or explicitly scoped unsupported functionality is disclosed; no known high-risk security/financial defects, production smoke evidence, user acceptance and version tag. Do not treat a local build as deployment proof.

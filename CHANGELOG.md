@@ -4,6 +4,8 @@ Semua perubahan penting pada Serencana dicatat di sini. Format mengikuti [Keep a
 
 ## [Unreleased]
 
+- Fase 08–10 menambahkan pengeluaran dengan pembagian rupiah deterministik, pelunasan dengan konfirmasi penerima, perlindungan saldo, ekspor dan penghapusan akun, serta pengujian konkurensi dan PWA. Migrasi dan persetujuan beta masih diperlukan.
+
 - Fase 07 menambahkan daftar logistik, progres kesiapan, PIC, estimasi rupiah, dan tautan tugas dengan dukungan luring.
 - Fase 06 menambahkan kehadiran anggota, unduhan ruang kerja, antrean perubahan per akun, sinkronisasi, dan penanganan konflik.
 

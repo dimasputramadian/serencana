@@ -33,8 +33,11 @@ jobs:
       - name: Run unit tests
         run: npm run test
 
-      - name: Check Kanban migrations in ephemeral PostgreSQL
+      - name: Check Phase 02–10 migrations in ephemeral PostgreSQL
         run: npm run test:integration:phase04
+
+      - name: Check concurrent reservations and confirmations in isolated PostgreSQL
+        run: bash tests/integration/phase10-concurrency.sh
 
       - name: Build production bundle
         run: npm run build

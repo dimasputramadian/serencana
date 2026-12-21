@@ -43,7 +43,7 @@ export async function updateSupabaseSession(request: NextRequest) {
     else response.cookies.delete("serencana_offline_actor");
   }
   if (request.nextUrl.pathname.startsWith("/join/") || request.nextUrl.searchParams.has("next")) response.headers.set("Referrer-Policy", "no-referrer");
-  if (/^\/(dashboard|w|join|profile|my-tasks|inbox|settings|onboarding|reset-password)(\/|$)/.test(request.nextUrl.pathname)) {
+  if (/^\/(dashboard|w|join|profile|my-tasks|inbox|settings|onboarding|login|register|auth|api\/account|reset-password)(\/|$)/.test(request.nextUrl.pathname)) {
     response.headers.set("Cache-Control", "private, no-store");
   }
   return response;

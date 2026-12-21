@@ -29,7 +29,7 @@ test("mobile offline reload persists logistics edits only for the unlocked accou
         const view = {
           id: ws,
           name: "Test trip",
-          enabled: ["logistics"],
+          enabled: ["logistics", "finance"],
           members: [
             {
               user_id: actor,
@@ -74,6 +74,17 @@ test("mobile offline reload persists logistics edits only for the unlocked accou
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await page.getByRole("button", { name: /Record expense/ }).click();
+  await page.getByLabel("Title", { exact: true }).fill("Water");
+  await page.getByLabel("Amount (IDR)").fill("12345");
+  await page.getByLabel("Category", { exact: true }).fill("Food");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/Provisional including pending/)).toContainText(
+    "12.345",
+  );
+  await page.reload();
+  await expect(page.getByText("Water", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Confirm received/)).toHaveCount(0);
   await page.evaluate(() =>
     localStorage.removeItem("serencana.device.account"),
   );
