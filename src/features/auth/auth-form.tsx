@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useHydrated } from "@/lib/use-hydrated";
+import { useSearchParams } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { safeNext, registerSchema, loginSchema, email as emailSchema, password as passwordSchema } from "./validation";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { LocaleSwitcher } from "@/components/ui/locale-switcher";
 
 type Mode = "login" | "register" | "forgot" | "reset";
 export function AuthForm({ mode }: { mode: Mode }) {
-  const router = useRouter();
+  const hydrated = useHydrated();
   const { t } = useI18n();
   const params = useSearchParams();
   const [busy, setBusy] = useState(false);
@@ -51,7 +52,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName }, emailRedirectTo: `${location.origin}/auth/callback` } });
         if (error) throw error;
         if (data.session) {
-          router.replace(`/auth/settle?next=${encodeURIComponent(next)}`);
+          window.location.replace(`/auth/settle?next=${encodeURIComponent(next)}`);
           return;
         }
         setSuccess(t("registrationSent"));
@@ -65,7 +66,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         }
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        router.replace(`/auth/settle?next=${encodeURIComponent(next)}`);
+        window.location.replace(`/auth/settle?next=${encodeURIComponent(next)}`);
       } else if (mode === "forgot") {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/reset-password` });
         if (error) throw error;
@@ -107,14 +108,16 @@ export function AuthForm({ mode }: { mode: Mode }) {
     {params.get("error") && <p role="alert" className="mt-5 text-danger">{t("invalidLink")}</p>}
     {error && <p role="alert" className="mt-5 text-danger">{error}</p>}
     {success && <p role="status" className="mt-5 text-sage">{success}</p>}
-    <form onSubmit={submit} className="mt-8 space-y-5">
+    <form onSubmit={submit} className="mt-8" aria-busy={busy || !hydrated}>
+      <fieldset className="min-w-0 space-y-5" disabled={!hydrated || busy}>
       {mode === "register" && <label className="block text-sm">{t("fullName")}<Input className="mt-2" autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} required /></label>}
       {mode !== "reset" && <label className="block text-sm">{t("email")}<Input className="mt-2" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>}
       {mode !== "forgot" && <label className="block text-sm">{t("password")}<div className="mt-2 flex gap-2"><Input type={visible ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} required /><Button variant="secondary" onClick={() => setVisible(!visible)} aria-label={visible ? t("hidePassword") : t("showPassword")}>{visible ? t("hide") : t("show")}</Button></div></label>}
       {mode === "register" && <label className="block text-sm">{t("confirmPassword")}<Input className="mt-2" type={visible ? "text" : "password"} autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required /></label>}
       <Button type="submit" className="w-full" disabled={!supabase || busy}>{busy ? t("processing") : titles[mode]}</Button>
+      </fieldset>
     </form>
-    {mode === "login" && <><Button variant="secondary" className="mt-4 w-full" disabled={!supabase || busy} onClick={google}>{t("google")}</Button><Link className="mt-5 text-sm text-primary" href="/forgot-password">{t("forgotLink")}</Link><Link className="mt-3 text-sm text-primary" href={requestedNext?"/register?next="+encodeURIComponent(next):"/register"}>{t("registerLink")}</Link></>}
+    {mode === "login" && <><Button variant="secondary" className="mt-4 w-full" disabled={!hydrated || !supabase || busy} onClick={google}>{t("google")}</Button><Link className="mt-5 text-sm text-primary" href="/forgot-password">{t("forgotLink")}</Link><Link className="mt-3 text-sm text-primary" href={requestedNext?"/register?next="+encodeURIComponent(next):"/register"}>{t("registerLink")}</Link></>}
     {mode === "register" && <Link className="mt-5 text-sm text-primary" href={requestedNext?"/login?next="+encodeURIComponent(next):"/login"}>{t("loginLink")}</Link>}
     {mode === "register" && success && <Button variant="secondary" className="mt-4" disabled={busy} onClick={resend}>{t("resend")}</Button>}
     {(mode === "forgot" || mode === "reset") && <Link className="mt-5 text-sm text-primary" href="/login">{t("backLogin")}</Link>}

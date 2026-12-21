@@ -13,6 +13,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { Button } from "@/components/ui/button";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { useOnline } from "../workspaces/forms";
+import { createSyncQueue } from "./queue";
 import { sync, type Status } from "./engine";
 import {
   loadLocal,
@@ -59,7 +60,8 @@ export function WorkspaceSync({
   const [status, setStatus] = useState<Status>("ready");
   const [present, setPresent] = useState<number | null>(null);
   const [denied, setDenied] = useState(false);
-  const busy = useRef(false);
+  const [schedule] = useState(createSyncQueue);
+  const mounted = useRef(false);
   const refresh = useCallback(async () => {
     const [current, ops] = await Promise.all([
       loadLocal(actor, ws),
@@ -69,35 +71,38 @@ export function WorkspaceSync({
     setRows(ops);
   }, [actor, ws]);
   const run = useCallback(
-    async (options: Parameters<typeof sync>[3] = {}) => {
-      const client = createSupabaseBrowserClient();
-      if (!client || busy.current) return;
-      busy.current = true;
-      try {
-        if (options.manual || options.download) setStatus("syncing");
-        const result = await sync(client, actor, ws, options);
-        setStatus(result);
-        if (result === "auth") return;
-        if (result === "rejected" && !(await loadLocal(actor, ws))) {
-          setDenied(true);
-          router.replace("/dashboard");
-          return;
-        }
-        await refresh();
-        if (options.manual || result === "synced" || result === "ready")
-          router.refresh();
-      } catch {
-        setStatus("failed");
-      } finally {
-        busy.current = false;
-      }
-    },
-    [actor, ws, refresh, router],
+    (options: Parameters<typeof sync>[3] = {}) =>
+      schedule(
+        async () => {
+          const client = createSupabaseBrowserClient();
+          if (!client || !mounted.current) return;
+          try {
+            if (options.manual || options.download) setStatus("syncing");
+            const result = await sync(client, actor, ws, options);
+            if (!mounted.current) return;
+            setStatus(result);
+            if (result === "auth") return;
+            if (result === "rejected" && !(await loadLocal(actor, ws))) {
+              setDenied(true);
+              router.replace("/dashboard");
+              return;
+            }
+            await refresh();
+            if (options.manual || result === "synced" || result === "ready")
+              router.refresh();
+          } catch {
+            setStatus("failed");
+          }
+        },
+        !options.manual && !options.download && !options.discard,
+      ),
+    [actor, ws, refresh, router, schedule],
   );
   useEffect(() => {
     const client = createSupabaseBrowserClient();
     if (!client) return;
     let active = true;
+    mounted.current = true;
     const channel = client.channel("workspace:" + ws, {
       config: { private: true, presence: { key: actor } },
     });
@@ -124,10 +129,7 @@ export function WorkspaceSync({
       await run();
     };
     const changed = () => {
-      if (active) {
-        void pull();
-        router.refresh();
-      }
+      if (active) void pull();
     };
     const start = async () => {
       const { data, error } = await client.auth.getUser();
@@ -146,6 +148,11 @@ export function WorkspaceSync({
       } catch {
         setStatus("failed");
       }
+      void pull();
+      // Resolve the current session before joining a private channel. Keep
+      // automatic token refresh under the Supabase client's control.
+      await client.realtime.setAuth();
+      if (!active) return;
       channel
         .on(
           "postgres_changes",
@@ -167,7 +174,6 @@ export function WorkspaceSync({
             changed();
           } else setPresent(null);
         });
-      void pull();
     };
     void start().catch(() => setStatus("failed"));
     const bus =
@@ -175,6 +181,29 @@ export function WorkspaceSync({
         ? new BroadcastChannel("serencana-data")
         : null;
     if (bus) bus.onmessage = update;
+    // Only fetch full snapshots on a change. The slower timer also retries
+    // pending writes and rechecks access when a subscription misses events.
+    let revision: number | undefined;
+    let checking = false;
+    const checkRevision = async () => {
+      if (checking || !navigator.onLine || document.hidden) return;
+      checking = true;
+      try {
+        const { data, error } = await client
+          .from("workspace_changes")
+          .select("revision")
+          .eq("workspace_id", ws)
+          .maybeSingle();
+        if (!active || error) return;
+        const current = Number(data?.revision ?? 0);
+        if (revision !== undefined && current !== revision) changed();
+        revision = current;
+      } finally {
+        checking = false;
+      }
+    };
+    void checkRevision();
+    const watch = setInterval(checkRevision, 10000);
     const timer = setInterval(pull, 30000);
     const account = (e: StorageEvent) => {
       if (e.key === unlockKey && e.newValue !== actor) {
@@ -188,6 +217,8 @@ export function WorkspaceSync({
     window.addEventListener("focus", pull);
     return () => {
       active = false;
+      mounted.current = false;
+      clearInterval(watch);
       clearInterval(timer);
       bus?.close();
       void client.removeChannel(channel);
