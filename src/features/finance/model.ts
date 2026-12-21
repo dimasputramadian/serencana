@@ -76,7 +76,8 @@ export function allocate(
     amount_idr: amount_idr + (left-- > 0 ? 1 : 0),
   }));
 }
-export function balances(expenses: Expense[]) {
+import { netAfter, type Transfer } from "./settlements";
+export function balances(expenses: Expense[], payments: Transfer[] = []) {
   const amounts = new Map<string, bigint>();
   const add = (id: string, n: bigint) =>
     amounts.set(id, (amounts.get(id) ?? BigInt(0)) + n);
@@ -87,7 +88,7 @@ export function balances(expenses: Expense[]) {
     add(e.payer_id, BigInt(e.amount_idr));
     for (const s of e.shares) add(s.member_id, -BigInt(s.amount_idr));
   }
-  return { total, amounts };
+  return { total, amounts: netAfter(amounts, payments) };
 }
 export const rp = (amount: number | bigint) =>
   "Rp " + amount.toLocaleString("id-ID");

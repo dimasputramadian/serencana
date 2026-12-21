@@ -4,6 +4,7 @@ import { between, ordered } from "../boards/domain/rank";
 import { applyItem, type Logistics, type Item } from "../logistics/model";
 import type { Expense, Audit, ExpenseCommand } from "../finance/model";
 export type Download = {
+  settlements?: import("../finance/settlements").Transfer[];
   id: string;
   name: string;
   archived: boolean;

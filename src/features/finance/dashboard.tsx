@@ -39,8 +39,11 @@ export function Expenses({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const last = useRef<ExpenseCommand | null>(null);
-  const book = balances(rows.filter((x) => !x.pending)),
-    preview = balances(rows),
+  const book = balances(
+      rows.filter((x) => !x.pending),
+      data.settlements,
+    ),
+    preview = balances(rows, data.settlements),
     pending = rows.some((x) => x.pending);
   async function submit(payload: Draft, row?: Expense | null, remove = false) {
     const action = remove

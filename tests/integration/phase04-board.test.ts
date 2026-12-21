@@ -86,7 +86,7 @@ describe.sequential("Phase 04 PostgreSQL", () => {
     for (const file of readdirSync("supabase/migrations")
       .sort()
       .filter(
-        (x) => /phase0[2345678].*sql$/.test(x) && !x.includes("avatars"),
+        (x) => /phase0[23456789].*sql$/.test(x) && !x.includes("avatars"),
       )) {
       await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
     }
@@ -535,6 +535,81 @@ describe.sequential("Phase 04 PostgreSQL", () => {
     // settlement scenarios
     await expense({}, "void", 2);
     expect((await info()).expenses![0]!.voided).toBe(true);
+    const debt = uuid(),
+      sid = uuid();
+    await expense(
+      {
+        mode: "exact",
+        amount_idr: 100,
+        shares: [{ member_id: b, input: 100 }],
+      },
+      "create",
+      0,
+      uuid(),
+      debt,
+    );
+    const pay = (
+      action: string,
+      baseVersion: number,
+      amount = 60,
+      entityId = sid,
+      op = uuid(),
+    ) =>
+      scalar("settlement_write($1)", [
+        JSON.stringify({
+          accountId,
+          workspaceId: room,
+          operationId: op,
+          entityId,
+          baseVersion,
+          action: "settlement." + action,
+          payload: { recipient_id: a, amount_idr: amount },
+        }),
+      ]);
+    await scalar("payment_details($1,$2,'test bank')", [room, a]);
+    await login(member);
+    const revision = (await info()).ledger!;
+    await expect(pay("propose", revision, 101)).rejects.toThrow();
+    await pay("propose", revision);
+    expect(await scalar("payment_details($1,$2)", [room, a])).toBe("test bank");
+    expect(JSON.stringify(await info())).not.toContain("test bank");
+    await login(admin);
+    await expect(
+      scalar("payment_details($1,$2)", [room, a]),
+    ).rejects.toMatchObject(denied);
+    await expect(pay("submit", 1)).rejects.toMatchObject(denied);
+    await login(member);
+    await pay("submit", 1);
+    await expect(pay("confirm", 2)).rejects.toMatchObject(denied);
+    await expect(pay("reject", 2)).rejects.toMatchObject(denied);
+    await expect(
+      pay("propose", (await info()).ledger!, 60, uuid()),
+    ).rejects.toThrow();
+    await login(owner);
+    await expect(expense({}, "void", 1, uuid(), debt)).rejects.toMatchObject(
+      denied,
+    );
+    const confirmation = uuid();
+    await pay("confirm", 2, 60, sid, confirmation);
+    await pay("confirm", 2, 60, sid, confirmation);
+    await expect(pay("confirm", 2)).rejects.toMatchObject(denied);
+    await login(member);
+    await expect(
+      pay("propose", (await info()).ledger!, 41, uuid()),
+    ).rejects.toThrow();
+    for (const action of ["cancel", "reject", "confirm"]) {
+      const id = uuid();
+      await login(member);
+      await pay("propose", (await info()).ledger!, 40, id);
+      await pay("submit", 1, 40, id);
+      if (action !== "cancel") await login(owner);
+      await pay(action, 2, 40, id);
+    }
+    const ledger = await info();
+    expect(
+      ledger.settlements!.filter((s) => s.status === "confirmed"),
+    ).toHaveLength(2);
+    await scalar("save_workspace($1,2,'archive')", [room]);
   });
   it("blocks removed members and disabled modules while retaining board history", async () => {
     await login(owner);

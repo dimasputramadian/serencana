@@ -7,6 +7,7 @@ import { useOnline } from "../workspaces/forms";
 import { useWorkspaceSync } from "../sync/provider";
 import type { Download } from "../sync/projection";
 import { Expenses } from "./dashboard";
+import { Settlements } from "./transfers";
 import { button } from "./form";
 export function Finance({
   initial,
@@ -47,7 +48,30 @@ export function Finance({
         if (error) throw Error(error.code);
         router.refresh();
       }}
-    />
+    >
+      {online && !sync?.blocked ? (
+        <Settlements
+          key={actor + data.id + data.ledger}
+          data={data}
+          actor={actor}
+          id={id}
+          proof={(s, canWrite) => (
+            <PrivateFiles
+              id={id}
+              folder={data.id + "/" + s.id}
+              upload={canWrite}
+              bucket="proof"
+            />
+          )}
+        />
+      ) : (
+        <p>
+          {id
+            ? "Pelunasan memerlukan koneksi dan sinkronisasi."
+            : "Settlement requires connectivity and synchronization."}
+        </p>
+      )}
+    </Expenses>
   );
 }
 export function PrivateFiles({
@@ -74,21 +98,23 @@ export function PrivateFiles({
         : "Payment proof";
   async function handle(file?: File, name?: string) {
     const client = createSupabaseBrowserClient();
-    if(!client)return;
+    if (!client) return;
     const store = client.storage.from("workspace-files");
-    const [ws,eid]=folder.split("/");
-    const receipt=bucket==="expense-receipts";
-    const prefix=ws+(receipt?"/expense/":"/settlement/")+eid;
+    const [ws, eid] = folder.split("/");
+    const receipt = bucket === "expense-receipts";
+    const prefix = ws + (receipt ? "/expense/" : "/settlement/") + eid;
     if (!store || !navigator.onLine || busy) return;
     setError(false);
     setBusy(true);
     try {
       if (name) {
-        const r = await store.createSignedUrl(prefix + "/" + name,60,{download:true});
+        const r = await store.createSignedUrl(prefix + "/" + name, 60, {
+          download: true,
+        });
         if (r.error) throw r.error;
         const link = document.createElement("a");
         link.href = r.data.signedUrl;
-        link.referrerPolicy="no-referrer";
+        link.referrerPolicy = "no-referrer";
         link.download = name;
         link.click();
         return;
@@ -102,17 +128,23 @@ export function PrivateFiles({
           } as Record<string, string>
         )[file.type];
         if (!ext || !file.size || file.size > 3145728) throw Error();
-        const filename=crypto.randomUUID()+"-file."+ext;
-        const r = await store.upload(
-          prefix + "/" + filename,
-          file,
-          { cacheControl: "0", upsert: false },
-        );
+        const filename = crypto.randomUUID() + "-file." + ext;
+        const r = await store.upload(prefix + "/" + filename, file, {
+          cacheControl: "0",
+          upsert: false,
+        });
         if (r.error) throw r.error;
-        const linked=await client.rpc(receipt?"link_receipt":"link_proof",{ws,eid,filename});
-        if(linked.error)throw linked.error;
+        const linked = await client.rpc(
+          receipt ? "link_receipt" : "link_proof",
+          { ws, eid, filename },
+        );
+        if (linked.error) throw linked.error;
       }
-      const r = await client.from("attachments").select("name").eq("workspace_id",ws).eq(receipt?"expense_id":"settlement_id",eid);
+      const r = await client
+        .from("attachments")
+        .select("name")
+        .eq("workspace_id", ws)
+        .eq(receipt ? "expense_id" : "settlement_id", eid);
       if (r.error) throw r.error;
       setFiles(r.data.map((x) => x.name));
     } catch {
