@@ -7,7 +7,7 @@ export PGHOST="$root" PGDATABASE=postgres PGUSER="$(id -un)" PGPORT=5487
 initdb -D "$root/pg" --auth-local=peer --auth-host=reject --no-locale --encoding=UTF8 >/dev/null
 pg_ctl -D "$root/pg" -l "$root/log" -o "-k $root -p 5487 -c listen_addresses='' -c wal_level=logical" -w start
 trap 'pg_ctl -D "$root/pg" -m fast -w stop' EXIT
-psql_local() { psql -X -q -v ON_ERROR_STOP=1 "$@"; }
+psql_local() { psql -X -q -v ON_ERROR_STOP=1 "$@" 2> >(sed -u -E 's/^((psql:.*:)?(ERROR|FATAL|CONTEXT|DETAIL):)/::error::\1/' >&2); }
 psql_local <<'SQL'
 create role anon;create role authenticated;create role service_role bypassrls;
 create schema auth;create schema storage;create schema realtime;
