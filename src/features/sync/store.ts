@@ -56,7 +56,7 @@ export function save(actor: string, ws: string, local: Local) {
     updatedAt: new Date().toISOString(),
   });
 }
-export async function enqueue(cmd: Mutation) {
+export async function enqueue(cmd: Mutation, file?: Blob) {
   const {
     accountId: actor,
     workspaceId: ws,
@@ -69,9 +69,17 @@ export async function enqueue(cmd: Mutation) {
   const payloadHash = await computePayloadHash(payloadJson);
   await locked(actor, ws, async () => {
     const db = database(actor);
-    await db.transaction("rw", db.metadata, db.outbox, async () => {
+    await db.transaction("rw", db.metadata, db.outbox, db.blobs, async () => {
       const local = await loadLocal(actor, ws);
       const previous = (await pending(actor, ws)).at(-1);
+      if (
+        (cmd.action === "productivity.create" ||
+          cmd.action === "productivity.edit" ||
+          cmd.action === "productivity.delete") &&
+        (cmd.payload.module_key !== "notes" ||
+          !local?.view.enabled.includes("notes"))
+      )
+        throw Error("Denied");
       if (
         cmd.action.startsWith("expense.") &&
         (cmd.action !== "expense.create" ||
@@ -121,6 +129,27 @@ export async function enqueue(cmd: Mutation) {
         nextRetryAt: null,
         createdAt: new Date(stamp).toISOString(),
       };
+      if (cmd.action === "receipt.add") {
+        if (
+          !file ||
+          file.size <= 0 ||
+          file.size > 3145728 ||
+          !local.view.expenses?.some(
+            (e) =>
+              e.id === cmd.payload.expenseId &&
+              e.created_by ===
+                local.view.members.find((m) => m.user_id === actor)?.id &&
+              !e.voided,
+          )
+        )
+          throw Error("Denied");
+        const used = (await db.blobs.toArray()).reduce(
+          (size, b) => size + b.file.size,
+          0,
+        );
+        if (used + file.size > 25 * 1024 * 1024) throw Error("Queue limit");
+        await db.blobs.add({ operationId, workspaceId: ws, file });
+      }
       await db.outbox.add(op);
       await save(actor, ws, { ...local, view: project(local.view, cmd) });
     });

@@ -2,7 +2,8 @@ import Dexie, { type EntityTable } from "dexie";
 import type { LocalMetadataEntry, OutboxOperation } from "./types";
 
 const DB_PREFIX = "serencana_v1_";
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function requireUuid(value: string, name: string): string {
   if (!UUID_PATTERN.test(value)) {
@@ -20,11 +21,17 @@ export function getAccountDbName(accountId: string): string {
 }
 
 export function isIndexedDbAvailable(): boolean {
-  return typeof window !== "undefined" && typeof window.indexedDB !== "undefined";
+  return (
+    typeof window !== "undefined" && typeof window.indexedDB !== "undefined"
+  );
 }
 
 export class SerencanaLocalDb extends Dexie {
   metadata!: EntityTable<LocalMetadataEntry, "key">;
+  blobs!: EntityTable<
+    { operationId: string; workspaceId: string; file: Blob },
+    "operationId"
+  >;
   outbox!: EntityTable<OutboxOperation, "operationId">;
 
   constructor(accountId: string) {
@@ -34,6 +41,7 @@ export class SerencanaLocalDb extends Dexie {
       outbox:
         "operationId, accountId, workspaceId, status, createdAt, [workspaceId+status]",
     });
+    this.version(2).stores({ blobs: "operationId,workspaceId" });
   }
 }
 

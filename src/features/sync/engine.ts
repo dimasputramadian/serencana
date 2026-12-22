@@ -1,3 +1,4 @@
+import { replayReceipt } from "../finance/receipt-queue";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computePayloadHash } from "@/lib/offline/outbox";
 import {
@@ -40,8 +41,9 @@ export async function sync(
     const local = await loadLocal(actor, ws);
     const queue = await pending(actor, ws);
     const revoked = async () => {
-      await db.transaction("rw", db.metadata, db.outbox, async () => {
+      await db.transaction("rw", db.metadata, db.outbox, db.blobs, async () => {
         await db.metadata.delete(key(ws));
+        await db.blobs.where("workspaceId").equals(ws).delete();
         await db.outbox.where("workspaceId").equals(ws).modify({
           status: "rejected",
           lastError: "revoked",
@@ -71,7 +73,10 @@ export async function sync(
     }
     if (!remote) return revoked();
     if (options.discard && options.discard === queue[0]?.operationId) {
-      await db.outbox.delete(options.discard);
+      await db.transaction("rw", db.outbox, db.blobs, async () => {
+        await db.outbox.delete(options.discard!);
+        await db.blobs.delete(options.discard!);
+      });
       queue.shift();
     }
     let status: Status = "synced";
@@ -98,14 +103,23 @@ export async function sync(
         (await computePayloadHash(op.payloadJson)) !== op.payloadHash
       )
         return "auth";
-      const result = await client.rpc(
-        cmd.action === "expense.create"
-          ? "record_expense_with_splits"
-          : cmd.action.startsWith("logistics.")
-            ? "logistics_write"
-            : "board_write",
-        { cmd },
-      );
+      const result =
+        cmd.action === "receipt.add"
+          ? await replayReceipt(
+              client,
+              cmd,
+              (await db.blobs.get(op.operationId))?.file,
+            )
+          : await client.rpc(
+              cmd.action.startsWith("productivity.")
+                ? "productivity_write"
+                : cmd.action === "expense.create"
+                  ? "record_expense_with_splits"
+                  : cmd.action.startsWith("logistics.")
+                    ? "logistics_write"
+                    : "board_write",
+              { cmd },
+            );
       if (result.error) {
         const code = result.error.code;
         status =
@@ -137,8 +151,9 @@ export async function sync(
       remote = await pull();
       if (!remote) return revoked();
       queue.shift();
-      await db.transaction("rw", db.metadata, db.outbox, async () => {
+      await db.transaction("rw", db.metadata, db.outbox, db.blobs, async () => {
         await db.outbox.delete(op.operationId);
+        await db.blobs.delete(op.operationId);
         await save(actor, ws, {
           confirmed: remote!,
           view: queue.reduce(

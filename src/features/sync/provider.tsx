@@ -28,7 +28,7 @@ import type { Mutation } from "./projection";
 
 const SyncContext = createContext<{
   local: Local | null;
-  queue: (cmd: Mutation) => Promise<void>;
+  queue: (cmd: Mutation, file?: Blob) => Promise<void>;
   blocked: boolean;
 } | null>(null);
 export const useWorkspaceSync = () => useContext(SyncContext);
@@ -228,8 +228,8 @@ export function WorkspaceSync({
       window.removeEventListener("focus", pull);
     };
   }, [actor, ws, router, refresh, run]);
-  async function queue(cmd: Mutation) {
-    await enqueue(cmd);
+  async function queue(cmd: Mutation, file?: Blob) {
+    await enqueue(cmd, file);
     setStatus("pending");
     await refresh();
     if (navigator.onLine) void run({ manual: true });

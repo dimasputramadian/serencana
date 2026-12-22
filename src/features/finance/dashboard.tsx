@@ -16,6 +16,7 @@ export function Expenses({
   blocked,
   send,
   receipts,
+  offlineReceipt,
   children,
 }: {
   data: Download;
@@ -25,6 +26,7 @@ export function Expenses({
   blocked: boolean;
   send: (cmd: ExpenseCommand) => Promise<void>;
   receipts?: (expense: Expense, own: boolean) => ReactNode;
+  offlineReceipt?: (expense: Expense) => ReactNode;
   children?: ReactNode;
 }) {
   const t = (a: string, b: string) => (id ? a : b),
@@ -201,6 +203,7 @@ export function Expenses({
                   !e.pending &&
                   me?.role !== "viewer" &&
                   receipts?.(e, own && !!editable && !e.voided)}
+                {own && editable && !e.voided && offlineReceipt?.(e)}
               </details>
               {own &&
                 editable &&

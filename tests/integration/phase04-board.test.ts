@@ -87,7 +87,7 @@ describe.sequential("Phase 04 PostgreSQL", () => {
       .sort()
       .filter(
         (x) =>
-          /phase(?:0[23456789]|10).*sql$/.test(x) && !x.includes("avatars"),
+          /phase(?:0[23456789]|10|11).*sql$/.test(x) && !x.includes("avatars"),
       )) {
       await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
     }
@@ -703,6 +703,58 @@ describe.sequential("Phase 04 PostgreSQL", () => {
     );
     await login(owner);
   });
+  it("versions shared notes and blocks writes outside the workspace", async () => {
+    await login(owner);
+    const room = await scalar("create_workspace('Notes')");
+    await scalar(
+      "save_workspace($1,1,'edit','Notes','','custom','home','{notes}')",
+      [room],
+    );
+    const entityId = uuid();
+    const command = {
+      workspaceId: room,
+      accountId: owner,
+      operationId: uuid(),
+      action: "productivity.create",
+      entityId,
+      baseVersion: 0,
+      payload: {
+        module_key: "notes",
+        title: "Agenda",
+        body: "Draft",
+        pinned: true,
+      },
+    };
+    const write = (cmd: object) =>
+      scalar("productivity_write($1)", [JSON.stringify(cmd)]);
+    expect(await write(command)).toBe(entityId);
+    expect(await write(command)).toBe(entityId);
+    expect(
+      await scalar("workspace_download($1)->'productivity'->0->>'title'", [
+        room,
+      ]),
+    ).toBe("Agenda");
+    await write({
+      ...command,
+      operationId: uuid(),
+      baseVersion: 1,
+      action: "productivity.edit",
+    });
+    await expect(
+      write({
+        ...command,
+        operationId: uuid(),
+        baseVersion: 1,
+        action: "productivity.edit",
+      }),
+    ).rejects.toMatchObject({ code: "40001" });
+    await login(outsider);
+    await expect(
+      write({ ...command, accountId: outsider }),
+    ).rejects.toMatchObject(denied);
+    expect(await scalar("workspace_download($1)", [room])).toBeNull();
+  });
+
   it("blocks removed members and disabled modules while retaining board history", async () => {
     await login(owner);
     await scalar("remove_workspace_member($1,$2)", [ws, peer]);

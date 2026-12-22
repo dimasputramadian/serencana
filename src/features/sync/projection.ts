@@ -3,7 +3,14 @@ import type { Member } from "../workspaces/model";
 import { between, ordered } from "../boards/domain/rank";
 import { applyItem, type Logistics, type Item } from "../logistics/model";
 import type { Expense, Audit, ExpenseCommand } from "../finance/model";
+import {
+  applyProductivity,
+  type Entry,
+  type Productivity,
+} from "../productivity/model";
+import type { ReceiptCommand } from "../finance/receipt-queue";
 export type Download = {
+  productivity?: Entry[];
   settlements?: import("../finance/settlements").Transfer[];
   id: string;
   name: string;
@@ -18,10 +25,25 @@ export type Download = {
   ledger?: number;
   frozen?: number;
 };
-export type Mutation = Command | Logistics | ExpenseCommand;
+export type Mutation =
+  | Command
+  | Logistics
+  | ExpenseCommand
+  | Productivity
+  | ReceiptCommand;
 export function project(original: Download, cmd: Mutation): Download {
   if (original.id !== cmd.workspaceId) throw Error("Workspace changed");
+  if (cmd.action === "receipt.add") return original;
   const next = structuredClone(original);
+  if (
+    cmd.action === "productivity.create" ||
+    cmd.action === "productivity.edit" ||
+    cmd.action === "productivity.delete"
+  ) {
+    if (next.enabled.includes(cmd.payload.module_key))
+      next.productivity = applyProductivity(next.productivity ?? [], cmd);
+    return next;
+  }
   if (cmd.action === "expense.create") {
     if (!next.enabled.includes("finance")) return next;
     if (!next.expenses?.some((e) => e.id === cmd.entityId)) {

@@ -1,4 +1,6 @@
 import React from "react";
+import { ReceiptInput } from "../finance/receipt-input";
+import { ProductivityPanel } from "../productivity/panel";
 import { Expenses } from "../finance/dashboard";
 import { createRoot } from "react-dom/client";
 import { activeAccount, database, enqueue, type Local } from "./store";
@@ -81,12 +83,42 @@ function Workspace({ d }: { d: Download }) {
   return (
     <section>
       <h1>{d.name}</h1>
+      {(["notes", "calendar", "budget"] as const)
+        .filter((mode) => d.enabled.includes(mode))
+        .map((mode) => (
+          <ProductivityPanel
+            key={mode}
+            data={d}
+            actor={actor!}
+            mode={mode}
+            id={id}
+            blocked={!edit || mode !== "notes"}
+            send={async (cmd) => {
+              if (!unlocked()) throw Error();
+              await enqueue(cmd);
+              await refresh();
+            }}
+          />
+        ))}
       {d.enabled.includes("finance") && (
         <Expenses
           data={d}
           actor={actor!}
           id={id}
           online={false}
+          offlineReceipt={(expense) => (
+            <ReceiptInput
+              actor={actor!}
+              id={id}
+              ws={d.id}
+              expense={expense.id}
+              send={async (cmd, file) => {
+                if (!unlocked()) throw Error();
+                await enqueue(cmd, file);
+                await refresh();
+              }}
+            />
+          )}
           blocked={!edit}
           send={async (cmd) => {
             if (!unlocked()) throw Error();

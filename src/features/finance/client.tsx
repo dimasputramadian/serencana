@@ -1,4 +1,5 @@
 "use client";
+import { ReceiptInput } from "./receipt-input";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -28,6 +29,19 @@ export function Finance({
       id={id}
       online={online}
       blocked={!!sync?.blocked || (!online && !sync?.local)}
+      offlineReceipt={
+        sync?.local
+          ? (expense) => (
+              <ReceiptInput
+                id={id}
+                actor={actor}
+                ws={data.id}
+                expense={expense.id}
+                send={sync.queue}
+              />
+            )
+          : undefined
+      }
       receipts={(e, own) => (
         <PrivateFiles
           bucket="expense-receipts"

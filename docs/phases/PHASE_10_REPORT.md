@@ -1,6 +1,6 @@
 # Phase 10 • Development and beta gates
 
-No release, deployment or hosted Phase 08–10 migration has been performed. Phase 07 was the last hosted baseline reported by the project owner. Do not replay migrations. Check migration history on the target development project and execute complete files individually in Supabase SQL Editor. Stop at the first error.
+The project owner applied Phase 08–10 migrations on the development Supabase project. Live checks passed for integer allocation, idempotency, RLS, receipt privacy, account deletion guards, concurrent confirmations, and an offline expense synced to a second Chromium session. Two synthetic workspaces were soft-deleted, six fixture accounts were disabled, and the uploaded test receipt was removed. Full provider erasure and production UAT remain pending. Do not replay migrations. Check migration history on the target development project and execute complete files individually in Supabase SQL Editor. Stop at the first error.
 
 ## Migration order from Phase 07
 
