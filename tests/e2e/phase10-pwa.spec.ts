@@ -16,9 +16,9 @@ test("install metadata, safe caching and navigation baseline", async ({
     expect(bytes.readUInt32BE(16)).toBe(size);
     expect(bytes.readUInt32BE(20)).toBe(size);
   }
+  await page.goto("/");
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.goto("/login");
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.reload();
   await expect(page.getByLabel("Email")).toBeEnabled();
   const metrics = await page.evaluate(() => {
     const n = performance.getEntriesByType(
