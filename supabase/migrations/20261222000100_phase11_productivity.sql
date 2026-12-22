@@ -121,7 +121,7 @@ create policy documents_read on public.workspace_documents for select to authent
  using(archived_at is null and public.productivity_visible(workspace_id,'files'));
 create policy documents_upload on storage.objects for insert to authenticated with check(
  bucket_id='workspace-files' and owner_id=auth.uid()::text
- and name ~ '^[0-9a-f-]{36}/document/[0-9a-f-]{36}-file[.](jpg|png|pdf)
+ and name ~ '^[0-9a-f-]{36}/document/[0-9a-f-]{36}-file[.](jpg|png|pdf)$'
  and exists(select from public.workspaces w where w.id::text=split_part(storage.objects.name,'/',1) and w.archived_at is null
   and public.has_workspace_role(w.id,array['owner','admin','member']) and public.productivity_visible(w.id,'files'))
 );
@@ -129,7 +129,7 @@ create policy documents_download on storage.objects for select to authenticated 
  bucket_id='workspace-files' and exists(select from public.workspace_documents d where d.object_name=storage.objects.name)
 );
 create function public.manage_document(ws uuid,eid uuid,filename text,title text,folder text,archive boolean) returns void
- language plpgsql security definer set search_path='' as $
+ language plpgsql security definer set search_path='' as $$
 declare actor uuid; object_path text :=ws::text||'/document/'||filename;
 begin
  perform from public.workspaces where id=ws and archived_at is null and deleted_at is null for update;
@@ -141,12 +141,12 @@ begin
    and (author_id=actor or public.has_workspace_role(ws,array['owner','admin']));
   if not found then raise exception 'denied' using errcode='42501'; end if;
  else
-  if filename is null or filename !~ ('^'||eid::text||'-file[.](jpg|png|pdf)) or not exists(select from storage.objects o where o.bucket_id='workspace-files' and o.name=object_path and o.owner_id=auth.uid()::text)
+  if filename is null or filename !~ ('^'||eid::text||'-file[.](jpg|png|pdf)$') or not exists(select from storage.objects o where o.bucket_id='workspace-files' and o.name=object_path and o.owner_id=auth.uid()::text)
   then raise exception 'file unavailable' using errcode='42501'; end if;
   insert into public.workspace_documents(workspace_id,id,author_id,title,folder,object_name)
     values(ws,eid,actor,btrim(title),btrim(folder),object_path) on conflict(workspace_id,id) do nothing;
  end if;
-end $;
+end $$;
 revoke all on function public.manage_document(uuid,uuid,text,text,text,boolean) from public,anon;
 grant execute on function public.manage_document(uuid,uuid,text,text,text,boolean) to authenticated;
 
