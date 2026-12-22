@@ -87,7 +87,8 @@ describe.sequential("Phase 04 PostgreSQL", () => {
       .sort()
       .filter(
         (x) =>
-          /phase(?:0[23456789]|10|11).*sql$/.test(x) && !x.includes("avatars"),
+          /phase(?:0[23456789]|10|11|12).*sql$/.test(x) &&
+          !x.includes("avatars"),
       )) {
       await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
     }
@@ -753,6 +754,47 @@ describe.sequential("Phase 04 PostgreSQL", () => {
       write({ ...command, accountId: outsider }),
     ).rejects.toMatchObject(denied);
     expect(await scalar("workspace_download($1)", [room])).toBeNull();
+  });
+
+  it("keeps platform administration and push delivery separate from tenant privileges", async () => {
+    await login(viewer);
+    await expect(scalar("platform_overview()")).rejects.toMatchObject(denied);
+    await expect(scalar("claim_push_deliveries()")).rejects.toMatchObject(
+      denied,
+    );
+    await expect(scalar("schedule_deadline_reminders()")).rejects.toMatchObject(
+      denied,
+    );
+    await expect(
+      scalar(
+        "update_push_subscription('https://other.example/path','key','secret',false)",
+      ),
+    ).rejects.toMatchObject({ code: "22023" });
+    await scalar("save_notification_settings(false,false)");
+    expect(await scalar("(select reminders from notification_settings)")).toBe(
+      false,
+    );
+    await scalar("submit_feedback('Synthetic feedback')");
+    await expect(scalar("submit_feedback('Duplicate')")).rejects.toMatchObject(
+      denied,
+    );
+    await db.exec("reset role");
+    await db.query("update profiles set app_role='admin' where id=$1", [
+      viewer,
+    ]);
+    await login(viewer);
+    expect(await scalar("platform_overview()->>'accounts'")).not.toBeNull();
+    await expect(
+      scalar("platform_set_status($1,'suspended')", [viewer]),
+    ).rejects.toMatchObject(denied);
+    await scalar("platform_set_status($1,'suspended')", [member]);
+    await login(member);
+    expect(await scalar("workspace_download($1)", [ws])).toBeNull();
+    await login(viewer);
+    await scalar("platform_set_status($1,'active')", [member]);
+    await db.exec("reset role");
+    await db.query("update profiles set app_role='user' where id=$1", [viewer]);
+    await login(owner);
   });
 
   it("blocks removed members and disabled modules while retaining board history", async () => {

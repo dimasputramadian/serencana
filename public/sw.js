@@ -2,7 +2,7 @@
 // Caches ONLY versioned static assets and the public offline fallback.
 // NEVER caches /api/*, /auth/*, Supabase endpoints, signed URLs, or private data.
 
-const CACHE_NAME = "serencana-shell-v11";
+const CACHE_NAME = "serencana-shell-v12";
 const SHELL_ASSETS = ["/offline/index.html", "/offline/workspace.js", "/icons/icon-provisional.svg", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -73,4 +73,22 @@ self.addEventListener("fetch", (event) => {
         }),
     ),
   );
+});
+
+self.addEventListener("push", (event) => {
+  let tag = "serencana-inbox";
+  try {
+    const data = event.data?.json();
+    if (typeof data?.tag === "string" && /^[a-f0-9-]{36}$/.test(data.tag)) tag = data.tag;
+  } catch { /* Generic notification when the payload is unavailable. */ }
+  event.waitUntil(self.registration.showNotification("Serencana", {
+    tag,
+    icon: "/icons/icon-192.png",
+    data: { path: "/inbox" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow("/inbox"));
 });

@@ -5,6 +5,7 @@ import { Failure } from "../workspaces/forms";
 import { Button } from "@/components/ui/button";
 import { revalidatePath } from "next/cache";
 const kinds: Record<string, [string, string]> = {
+  deadline:["Pengingat tenggat","Deadline reminder"],
   assigned: ["Tugas baru", "Assignment"],
   mention: ["Sebutan", "Mention"],
   reply: ["Balasan", "Reply"],
