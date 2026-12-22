@@ -1,6 +1,6 @@
 import "server-only";
 import { timingSafeEqual } from "node:crypto";
-import webpush from "web-push";
+import { sendNotification, WebPushError } from "web-push";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
         let status = 410;
         if (endpointPattern.test(row.endpoint)) {
           try {
-            const result = await webpush.sendNotification(
+            const result = await sendNotification(
               {
                 endpoint: row.endpoint,
                 keys: { p256dh: row.p256dh, auth: row.auth_key },
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
             );
             status = result.statusCode;
           } catch (e) {
-            status = e instanceof webpush.WebPushError ? e.statusCode : 0;
+            status = e instanceof WebPushError ? e.statusCode : 0;
           }
         }
         const saved = await client.rpc("record_push_result", {
