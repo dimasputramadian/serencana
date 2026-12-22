@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useSearchParams } from "next/navigation";
@@ -17,6 +17,7 @@ import { LocaleSwitcher } from "@/components/ui/locale-switcher";
 type Mode = "login" | "register" | "forgot" | "reset";
 export function AuthForm({ mode }: { mode: Mode }) {
   const hydrated = useHydrated();
+  const passwordId = useId();
   const { t } = useI18n();
   const params = useSearchParams();
   const [busy, setBusy] = useState(false);
@@ -112,7 +113,15 @@ export function AuthForm({ mode }: { mode: Mode }) {
       <fieldset className="min-w-0 space-y-5" disabled={!hydrated || busy}>
       {mode === "register" && <label className="block text-sm">{t("fullName")}<Input className="mt-2" autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} required /></label>}
       {mode !== "reset" && <label className="block text-sm">{t("email")}<Input className="mt-2" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>}
-      {mode !== "forgot" && <label className="block text-sm">{t("password")}<div className="mt-2 flex gap-2"><Input type={visible ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} required /><Button variant="secondary" onClick={() => setVisible(!visible)} aria-label={visible ? t("hidePassword") : t("showPassword")}>{visible ? t("hide") : t("show")}</Button></div></label>}
+      {mode !== "forgot" && (
+        <div className="space-y-2">
+          <label htmlFor={passwordId} className="text-sm">{t("password")}</label>
+          <Input id={passwordId} type={visible ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} required />
+          <Button type="button" variant="secondary" aria-controls={passwordId} onClick={() => setVisible(!visible)}>
+            {visible ? t("hidePassword") : t("showPassword")}
+          </Button>
+        </div>
+      )}
       {mode === "register" && <label className="block text-sm">{t("confirmPassword")}<Input className="mt-2" type={visible ? "text" : "password"} autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required /></label>}
       <Button type="submit" className="w-full" disabled={!supabase || busy}>{busy ? t("processing") : titles[mode]}</Button>
       </fieldset>
