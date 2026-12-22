@@ -98,7 +98,7 @@ export function Expenses({
   return (
     <section className="grid min-w-0 gap-4 [overflow-wrap:anywhere]">
       <h2 className="font-serif text-2xl">{t("Keuangan", "Finance")}</h2>
-      <div className="grid gap-2 rounded-xl border border-border p-4">
+      <div className="grid gap-2 rounded-xl border border-border bg-surface p-4">
         <p>{t("Total tercatat", "Recorded spend")}</p>
         <strong className="font-serif text-3xl text-primary">
           {rp(book.total)}

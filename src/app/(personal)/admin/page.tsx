@@ -59,7 +59,7 @@ export default async function Page({
       </p>
       <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {counts.map(([label, count]) => (
-          <div className="rounded-lg border border-border p-4" key={label}>
+          <div className="rounded-lg border border-border bg-surface p-4" key={label}>
             <dt>{label}</dt>
             <dd className="font-mono text-2xl">
               {Number(count).toLocaleString(id ? "id-ID" : "en")}

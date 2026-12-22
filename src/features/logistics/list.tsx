@@ -102,7 +102,7 @@ export function Checklist({
     <section className="grid min-w-0 gap-4">
       <h2 className="font-serif text-2xl">{t("Logistik", "Logistics")}</h2>
       {items.length ? (
-        <div className="rounded-xl border border-border p-4">
+        <div className="rounded-xl border border-border bg-surface p-4">
           <div className="flex flex-wrap justify-between gap-2">
             <strong>
               {count}/{items.length} {t("siap", "ready")} · {percent}%

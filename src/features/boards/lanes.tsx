@@ -76,8 +76,8 @@ function Sortable({
       }}
       className={
         (kind === "column"
-          ? "w-[min(18rem,75vw)] shrink-0 self-start rounded-xl bg-surface p-3"
-          : "rounded-lg border border-border bg-background p-2") +
+          ? "w-[min(18rem,75vw)] shrink-0 self-start rounded-xl border border-border bg-surface p-3"
+          : "editorial-task rounded-lg border border-border bg-background p-2") +
         (isOver ? " ring-2 ring-primary" : "") +
         " relative"
       }

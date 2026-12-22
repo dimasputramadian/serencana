@@ -1,141 +1,161 @@
+import Link from "next/link";
 import {
+  ArrowUpRight,
+  CalendarDays,
   FolderKanban,
-  KanbanSquare,
   PackageCheck,
   ReceiptText,
   WifiOff,
 } from "lucide-react";
 import { PublicHeader } from "@/components/layout/public-header";
 import { PublicFooter } from "@/components/layout/public-footer";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ServiceWorkerRegistrar } from "@/components/providers/sw-registrar";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { t } from "@/lib/i18n/messages";
 
-const PLANNED_CAPABILITIES = [
-  {
-    titleKey: "plannedWorkspaceTitle",
-    phase: "Phase 03",
-    descriptionKey: "plannedWorkspace",
-    icon: FolderKanban,
-  },
-  {
-    titleKey: "plannedKanbanTitle",
-    phase: "Phase 04–05",
-    descriptionKey: "plannedKanban",
-    icon: KanbanSquare,
-  },
-  {
-    titleKey: "plannedLogisticsTitle",
-    phase: "Phase 07",
-    descriptionKey: "plannedLogistics",
-    icon: PackageCheck,
-  },
-  {
-    titleKey: "plannedFinanceTitle",
-    phase: "Phase 08–09",
-    descriptionKey: "plannedFinance",
-    icon: ReceiptText,
-  },
-  {
-    titleKey: "plannedOfflineTitle",
-    phase: "Phase 06–10",
-    descriptionKey: "plannedOffline",
-    icon: WifiOff,
-  },
+const capabilities = [
+  ["plannedWorkspaceTitle", "plannedWorkspace", FolderKanban],
+  ["plannedKanbanTitle", "plannedKanban", CalendarDays],
+  ["plannedLogisticsTitle", "plannedLogistics", PackageCheck],
+  ["plannedFinanceTitle", "plannedFinance", ReceiptText],
+  ["plannedOfflineTitle", "plannedOffline", WifiOff],
 ] as const;
 
 export default async function LandingPage() {
-  const locale = await getRequestLocale();
+  const locale = await getRequestLocale(),
+    id = locale === "id";
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <ServiceWorkerRegistrar />
       <PublicHeader />
-
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <section aria-labelledby="hero-title" className="max-w-3xl">
-          <div className="mb-5 flex flex-wrap items-center gap-2">
-            <Badge variant="gold">Plan. Work. Split. Together.</Badge>
-            <Badge variant="info">{t(locale, "phase02")}</Badge>
-          </div>
-
-          <h1
-            id="hero-title"
-            className="font-serif text-[42px] font-semibold leading-[1.08] tracking-tight text-foreground sm:text-6xl"
-          >
-            {locale === "id" ? "Banyak kepala." : "Many minds."}{" "}
-            <span className="italic text-primary">{locale === "id" ? "Satu rencana." : "One plan."}</span>
-          </h1>
-
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-secondary-foreground sm:text-lg">
-            {t(locale, "publicIntro")}
-          </p>
-        </section>
-
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-[90rem] flex-1 px-5 sm:px-8 lg:px-12"
+      >
         <section
           id="status-fase"
-          aria-label={t(locale, "statusLabel")}
-          className="mt-10"
+          className="grid items-center gap-10 border-b border-border py-14 md:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12"
         >
-          <Alert variant="info">
-            <AlertTitle>{t(locale, "publicStatus")}</AlertTitle>
-            <AlertDescription>
-              {t(locale, "publicStatusDesc")}
-            </AlertDescription>
-          </Alert>
+          <div className="editorial-enter min-w-0">
+            <h1 className="font-serif text-[clamp(2.65rem,6.2vw,5.75rem)] font-semibold leading-[1.03] tracking-tight">
+              {id ? "Banyak kepala." : "Many minds."}
+              <br />
+              <span className="italic text-primary">
+                {id ? "Satu rencana." : "One plan."}
+              </span>
+            </h1>
+            <p className="mt-6 max-w-lg text-base leading-7 text-secondary-foreground md:text-lg">
+              {t(locale, "publicIntro")}
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <Link
+                href="/register"
+                className="editorial-action inline-flex min-h-12 items-center gap-2 rounded-lg bg-primary px-5 font-semibold text-primary-foreground"
+              >
+                {id ? "Buat akun" : "Create an account"}
+                <ArrowUpRight size={18} aria-hidden />
+              </Link>
+              <a
+                href="#kapabilitas"
+                className="inline-flex min-h-12 items-center underline decoration-border underline-offset-4 hover:text-primary"
+              >
+                {id ? "Jelajahi fitur" : "Explore features"}
+              </a>
+            </div>
+          </div>
+          <aside
+            className="editorial-preview editorial-enter min-w-0 rounded-2xl border border-border bg-surface p-5 sm:p-7"
+            aria-label={id ? "Contoh ruang kerja" : "Example workspace"}
+          >
+            <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
+              <div>
+                <p className="font-mono text-xs uppercase tracking-[0.16em] text-secondary-foreground">
+                  {id ? "Contoh ruang kerja" : "Example workspace"}
+                </p>
+                <p className="mt-2 font-serif text-3xl">
+                  {id ? "Akhir pekan di gunung" : "A weekend in the hills"}
+                </p>
+              </div>
+              <PackageCheck
+                className="shrink-0 text-primary"
+                size={24}
+                aria-hidden
+              />
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <div className="rounded-lg border border-border bg-background p-3 sm:p-4">
+                <p className="text-xs text-secondary-foreground">
+                  {id ? "Persiapan" : "Preparation"}
+                </p>
+                <p className="mt-1 font-mono text-lg text-primary sm:text-2xl">
+                  6 / 8
+                </p>
+              </div>
+              <div className="rounded-lg border border-border bg-background p-3 sm:p-4">
+                <p className="text-xs text-secondary-foreground">
+                  {id ? "Pengeluaran" : "Expenses"}
+                </p>
+                <p className="mt-1 font-mono text-sm text-primary sm:text-xl">
+                  Rp 480.000
+                </p>
+              </div>
+            </div>
+            <ul className="mt-5 divide-y divide-border text-sm">
+              {(id
+                ? [
+                    ["Tenda dan perlengkapan", "Siap"],
+                    ["Tiket dan transportasi", "Dikerjakan"],
+                    ["Pembagian biaya", "Ditinjau"],
+                  ]
+                : [
+                    ["Tent and supplies", "Ready"],
+                    ["Tickets and transport", "In progress"],
+                    ["Expense shares", "In review"],
+                  ]
+              ).map(([title, stage]) => (
+                <li
+                  className="flex flex-wrap justify-between gap-x-5 gap-y-1 py-3"
+                  key={title}
+                >
+                  <span>{title}</span>
+                  <span className="text-secondary-foreground">{stage}</span>
+                </li>
+              ))}
+            </ul>
+          </aside>
         </section>
-
         <section
           id="kapabilitas"
           aria-labelledby="capabilities-heading"
-          className="mt-14"
+          className="py-12 md:py-16"
         >
-          <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2
-                id="capabilities-heading"
-                className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
+          <h2
+            id="capabilities-heading"
+            className="max-w-2xl font-serif text-3xl font-semibold tracking-tight md:text-5xl"
+          >
+            {id ? "Dari rencana hingga tuntas" : "From the plan to the finish"}
+          </h2>
+          <div className="mt-7 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+            {capabilities.map(([title, description, Icon]) => (
+              <article
+                className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 border-t border-border py-5"
+                key={title}
               >
-                {t(locale, "plannedCapabilities")}
-              </h2>
-              <p className="mt-1 text-sm text-secondary-foreground">
-                {t(locale, "plannedCapabilitiesDesc")}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {PLANNED_CAPABILITIES.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Card key={item.titleKey} className="flex flex-col justify-between">
-                  <CardHeader>
-                    <div className="mb-2 flex items-center justify-between gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-[6px] bg-surface-raised text-primary">
-                        <Icon aria-hidden="true" className="h-5 w-5" />
-                      </div>
-                      <Badge variant="default">{item.phase.replace("Phase", t(locale,"phaseLabel"))} · {t(locale, "scheduled")}</Badge>
-                    </div>
-                    <CardTitle>{t(locale,item.titleKey)}</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <CardDescription>{t(locale, item.descriptionKey)}</CardDescription>
-                  </CardContent>
-                </Card>
-              );
-            })}
+                <span className="grid size-10 place-items-center rounded-lg bg-surface-raised text-primary">
+                  <Icon size={19} aria-hidden />
+                </span>
+                <div>
+                  <h3 className="font-serif text-xl">{t(locale, title)}</h3>
+                  <p className="mt-2 text-sm leading-6 text-secondary-foreground">
+                    {t(locale, description)}
+                  </p>
+                </div>
+              </article>
+            ))}
           </div>
         </section>
       </main>
-
       <PublicFooter />
     </div>
   );

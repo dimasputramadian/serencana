@@ -104,6 +104,8 @@ Web Push/VAPID and cron reminders, preferences, retry/dedupe, safe notification 
 Gate: in-app and push flows tested where supported, schedule timezone and duplicate behavior verified, secrets server-only, admin privacy boundaries proven. Document required external cron/VAPID setup.
 
 ### Phase 13 — Visual polish and optimization
+
+See [Phase 13 verification and migration order](docs/phases/PHASE_13_REPORT.md).
 Implement original landing identity, final wordmark/assets, warm editorial theme, refined responsive layouts, tooltip and microinteractions, accessible transitions, optional lightweight hero movement. Lazy-load expensive modules, reduce bundle/hydration cost. Run measured before/after performance and contrast tests. Do not change core business logic for cosmetics.
 
 Gate: reduced motion, keyboard, mobile, dark/light, no hydration mismatch; performance no unacceptable regression; asset licensing verified, no fake marketing claims.

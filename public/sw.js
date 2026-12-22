@@ -2,7 +2,7 @@
 // Caches ONLY versioned static assets and the public offline fallback.
 // NEVER caches /api/*, /auth/*, Supabase endpoints, signed URLs, or private data.
 
-const CACHE_NAME = "serencana-shell-v12";
+const CACHE_NAME = "serencana-shell-v13";
 const SHELL_ASSETS = ["/offline/index.html", "/offline/workspace.js", "/icons/icon-provisional.svg", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {

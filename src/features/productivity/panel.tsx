@@ -113,7 +113,7 @@ export function ProductivityPanel({
       )}
       {canWrite && form !== undefined && (
         <form
-          className="grid gap-3 rounded-lg border border-border p-4 sm:grid-cols-2"
+          className="grid gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
             const fd = new FormData(e.currentTarget),

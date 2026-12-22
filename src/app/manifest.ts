@@ -25,12 +25,7 @@ export default function manifest(): MetadataRoute.Manifest {
         type: "image/png",
         purpose: "any",
       },
-      {
-        src: "/icons/icon-provisional.svg",
-        sizes: "any",
-        type: "image/svg+xml",
-        purpose: "any",
-      },
+
     ],
   };
 }

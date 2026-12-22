@@ -145,7 +145,7 @@ export function Settlements({
   );
   if (!me) return null;
   return (
-    <section className="grid min-w-0 gap-3 rounded-xl border border-border p-4">
+    <section className="grid min-w-0 gap-3 rounded-xl border border-border bg-surface p-4">
       <h3 className="font-serif text-xl">{t("Pelunasan", "Settlement")}</h3>
       <p>
         {t(
