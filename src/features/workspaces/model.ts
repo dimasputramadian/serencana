@@ -19,6 +19,8 @@ export type Operation = "create"|"edit"|"archive"|"restore"|"delete"|"invite"|"j
 
 const labels = {
   list:["Ruang kerja","Workspaces"], create:["Buat ruang kerja","Create workspace"], join:["Gabung","Join"],
+  roomCode:["Kode ruang","Room code"], joinInput:["Tautan undangan atau kode ruang","Invitation link or room code"],
+  rateLimited:["Terlalu banyak percobaan kode. Coba lagi dalam 15 menit.","Too many code attempts. Try again in 15 minutes."],
   empty:["Belum ada ruang kerja. Buat ruang pertama atau gunakan tautan undangan.","No workspaces yet. Create one or use an invitation link."],
   name:["Nama ruang kerja","Workspace name"], desc:["Deskripsi","Description"], template:["Templat","Template"], icon:["Ikon","Icon"],
   general:["Proyek umum","General project"], hiking:["Pendakian & kemah","Hiking & camping"], kepanitiaan:["Kepanitiaan","Event committee"],
@@ -31,7 +33,7 @@ const labels = {
   edit:["Simpan perubahan","Save changes"], archive:["Arsipkan","Archive"],restore:["Pulihkan","Restore"],archived:["Diarsipkan","Archived"],
   delete:["Hapus ruang kerja","Delete workspace"], confirm:["Ketik nama ruang kerja untuk menghapusnya setelah masuk ulang.","Sign in again, then type the workspace name to delete it."],
   reauth:["Masuk ulang dalam 5 menit sebelum menghapus.","Sign in again within five minutes of deletion."],
-  invite:["Buat tautan","Create link"], invites:["Undangan aktif","Active invitations"], link:["Tautan undangan","Invitation link"],
+  invite:["Buat undangan","Create invitation"], invites:["Undangan aktif","Active invitations"], link:["Tautan undangan","Invitation link"],
   copy:["Salin","Copy"], copied:["Tersalin","Copied"], manual:["Pilih dan salin tautan secara manual.","Select and copy the link manually."],
   once:["Salin sekarang. Tautan hanya ditampilkan sekali.","Copy now. The link is shown only once."],
   days:["Masa berlaku (hari)","Valid for (days)"], uses:["Batas penggunaan","Use limit"], revoke:["Cabut","Revoke"],

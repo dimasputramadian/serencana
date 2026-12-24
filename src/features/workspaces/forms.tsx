@@ -25,6 +25,7 @@ export function Action({actor,space,op,target,children,confirm}:Context & {
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   const [link,setLink]=useState("");
+  const [roomCode,setRoomCode]=useState("");
   const [copy,setCopy]=useState("");
   async function submit(e:FormEvent<HTMLFormElement>){
     e.preventDefault();
@@ -33,13 +34,16 @@ export function Action({actor,space,op,target,children,confirm}:Context & {
     form.set("actor",actor);
     if(space){form.set("workspace",space.id);form.set("version",String(space.version));}
     if(target) form.set("target",target);
-    setBusy(true);setMessage("");setLink("");setCopy("");
+    setBusy(true);setMessage("");setLink("");setRoomCode("");setCopy("");
     try{
       const result=await mutate(op,form);
       if(result.error){setMessage(t(result.error));return;}
       if(op==="join"||op==="create"){router.replace("/w/"+result.value);return;}
       if(op==="leave"||op==="delete"){router.replace("/dashboard");return;}
-      if(op==="invite") setLink(location.origin+"/join/"+result.value);
+      if(op==="invite"){
+        setLink(location.origin+"/join/"+result.value);
+        setRoomCode(result.roomCode?.match(/.{4}/g)?.join("-")??"");
+      }
       else setMessage(t("saved"));
       router.refresh();
     }catch{setMessage(t("failed"));}
@@ -52,7 +56,9 @@ export function Action({actor,space,op,target,children,confirm}:Context & {
     </fieldset>
     {message&&<p role="status" className={message===t("saved")?"text-success":"text-danger"}>{message}</p>}
     {link&&<div className="grid gap-2"><label>{t("once")}<Input readOnly value={link} onFocus={e=>e.target.select()}/></label>
-      <Button variant="secondary" onClick={async()=>{try{await navigator.clipboard.writeText(link);setCopy(t("copied"));}catch{setCopy(t("manual"));}}}>{t("copy")}</Button><span role="status">{copy}</span></div>}
+      <Button type="button" variant="secondary" onClick={async()=>{try{await navigator.clipboard.writeText(link);setCopy(t("copied"));}catch{setCopy(t("manual"));}}}>{t("copy")}</Button>
+      {roomCode&&<label>{t("roomCode")}<Input className="font-mono" readOnly value={roomCode} onFocus={e=>e.target.select()}/></label>}
+      <span role="status">{copy}</span></div>}
   </form>;
 }
 export function Editor({actor,space}:Context){

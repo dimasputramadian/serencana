@@ -18,7 +18,7 @@ export async function Directory(){
     <div className="grid items-start gap-3 lg:grid-cols-2">
       <details className={panel}><summary className="cursor-pointer font-semibold text-primary">＋ {t("create")}</summary><Editor actor={user.id}/></details>
       <details className={panel}><summary className="cursor-pointer font-semibold text-primary">↗ {t("join")}</summary>
-        <Action op="join" actor={user.id}><label>{t("link")}<Input name="token" required/></label></Action>
+        <Action op="join" actor={user.id}><label>{t("joinInput")}<Input name="token" maxLength={512} autoComplete="off" spellCheck={false} required/></label></Action>
       </details>
     </div>
     {error?<Failure/>:!rows.length?<p className="text-secondary-foreground">{t("empty")}</p>:
