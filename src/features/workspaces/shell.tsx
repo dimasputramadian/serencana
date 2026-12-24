@@ -41,7 +41,7 @@ const sections = [
   ["members", Users],
   ["settings", Settings],
 ] as const;
-type Section = (typeof sections)[number][0];
+type Section = (typeof sections)[number][0] | "advanced";
 
 export function Shell({
   spaces,

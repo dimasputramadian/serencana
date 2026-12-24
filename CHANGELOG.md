@@ -4,6 +4,9 @@ Semua perubahan penting pada Serencana dicatat di sini. Format mengikuti [Keep a
 
 ## [Unreleased]
 
+- Fase 15 menambahkan laporan PDF dan ringkasan WhatsApp, analitik anggaran, OCR struk dengan tinjauan draf, templat kustom, dependensi, tugas berulang, dan akses fitur lanjutan yang dikendalikan operator.
+- Fase 14 menambahkan kode ruang dengan batas percobaan, halaman privasi, pengaturan deployment manual, serta pemeriksaan preferensi saat mengirim pengingat.
+
 - Fase 11–13 menambahkan anggaran, kalender, catatan, berkas, push dan administrasi, serta penyegaran visual dan navigasi keyboard.
 
 - Fase 08–10 menambahkan pengeluaran dengan pembagian rupiah deterministik, pelunasan dengan konfirmasi penerima, perlindungan saldo, ekspor dan penghapusan akun, serta pengujian konkurensi dan PWA. Migrasi dan persetujuan beta masih diperlukan.

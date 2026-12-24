@@ -1,6 +1,6 @@
 "use client";
 import { ReceiptInput } from "./receipt-input";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { useI18n } from "@/lib/i18n/context";
@@ -10,12 +10,18 @@ import type { Download } from "../sync/projection";
 import { Expenses } from "./dashboard";
 import { Settlements } from "./transfers";
 import { button } from "./form";
+const ReceiptReview = lazy(() => import("../advanced/receipt-review"));
+
 export function Finance({
   initial,
   actor,
+  scanReceipt = false,
+  allowProvider = false,
 }: {
   initial: Download;
   actor: string;
+  scanReceipt?: boolean;
+  allowProvider?: boolean;
 }) {
   const sync = useWorkspaceSync(),
     online = useOnline(),
@@ -28,6 +34,11 @@ export function Finance({
       data={data}
       id={id}
       online={online}
+      receiptReview={scanReceipt && !sync?.blocked ? (apply) => (
+        <Suspense fallback={<p role="status">{id ? "Memuat pemindai…" : "Loading scanner…"}</p>}>
+          <ReceiptReview ws={data.id} id={id} allowProvider={online && allowProvider} apply={apply} />
+        </Suspense>
+      ) : undefined}
       blocked={!!sync?.blocked || (!online && !sync?.local)}
       offlineReceipt={
         sync?.local

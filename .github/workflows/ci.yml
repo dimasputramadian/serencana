@@ -33,7 +33,7 @@ jobs:
       - name: Run unit tests
         run: npm run test
 
-      - name: Check Phase 02–10 migrations in ephemeral PostgreSQL
+      - name: Check full workspace migrations in ephemeral PostgreSQL
         run: npm run test:integration:phase04
 
       - name: Check concurrent reservations and confirmations in isolated PostgreSQL

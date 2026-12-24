@@ -87,7 +87,7 @@ describe.sequential("Phase 04 PostgreSQL", () => {
       .sort()
       .filter(
         (x) =>
-          /phase(?:0[23456789]|10|11|12|14).*sql$/.test(x) &&
+          /phase(?:0[23456789]|10|11|12|14|15).*sql$/.test(x) &&
           !x.includes("avatars"),
       )) {
       await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
@@ -838,6 +838,94 @@ describe.sequential("Phase 04 PostgreSQL", () => {
     expect(await scalar("accept_workspace_room_code($1)", [invite.code])).toEqual({ error: "invalid" });
     await db.exec("reset role");
     await db.query("update public.workspace_members set status='removed', left_or_removed_at=now() where workspace_id=$1 and user_id=$2", [foreign, joiner]);
+  });
+
+  it("gates advanced features, copies only template settings, protects task relationships and preserves finance on expiry", async () => {
+    await login(owner);
+    const room = await scalar("save_workspace(null,0,'create','Pilot',null,'custom','home',array['board','finance','budget'])");
+    expect(await scalar("workspace_advanced_access($1)", [room])).toEqual({ plan: "free", features: [] });
+    await expect(scalar("(select count(*) from workspace_plans)")).rejects.toMatchObject(denied);
+    await expect(scalar("manage_workspace_template($1,'save',null,'Pilot')", [room])).rejects.toMatchObject(denied);
+    await db.exec("reset role; update advanced_feature_flags set enabled=true,monthly_limit=1");
+    await db.query("insert into workspace_plans values($1,'premium',now()+interval '1 day')", [room]);
+    await login(outsider);
+    expect(await scalar("workspace_advanced_access($1)", [room])).toBeNull();
+    expect(await scalar("advanced_financial_report($1)", [room])).toBeNull();
+    expect(await scalar("advanced_workspace_config($1)", [room])).toBeNull();
+    await login(owner);
+    expect(await scalar("advanced_financial_report($1)->'expenses'", [room])).toEqual([]);
+    const template = await scalar("manage_workspace_template($1,'save',null,'Starter')", [room]);
+    await expect(scalar("manage_workspace_template($1,'use',$2,'Wrong scope')", [foreign, template])).rejects.toMatchObject(denied);
+    const receipt = uuid();
+    const clone = await scalar("manage_workspace_template($1,'use',$2,'New pilot',$3)", [room, template, receipt]);
+    expect(await scalar("manage_workspace_template($1,'use',$2,'New pilot',$3)", [room, template, receipt])).toBe(clone);
+    await expect(scalar("manage_workspace_template($1,'use',$2,'Another title',$3)", [room, template, receipt]))
+      .rejects.toMatchObject({ code: "22023" });
+    expect(await scalar("workspace_advanced_access($1)->>'plan'", [clone])).toBe("free");
+    expect(await scalar("workspace_download($1)->'enabled' ? 'finance'", [clone])).toBe(true);
+    expect(await scalar("workspace_download($1)->'expenses'", [clone])).toEqual([]);
+    expect(await scalar("workspace_download($1)->'boards'", [clone])).toEqual([]);
+
+    const b = uuid(), first = uuid(), next = uuid();
+    const write = (action: string, entityId: string, baseVersion: number, payload: object) => scalar(
+      "board_write($1::jsonb)", [JSON.stringify({ workspaceId: room, boardId: b, accountId: owner,
+        operationId: uuid(), entityId, baseVersion, action, payload })],
+    );
+    await write("board.create", b, 0, { name: "Pilot board" });
+    const column = (await scalar<Snapshot>("board_snapshot($1,$2)", [room, b])).columns[0]!.id;
+    await write("task.create", first, 1, { name: "Check equipment", columnId: column, members: [], labels: [], priority: 1 });
+    await write("task.create", next, 2, { name: "Pack equipment", columnId: column, members: [], labels: [], priority: 1 });
+    await scalar("manage_advanced_task($1,'depend',$2,$3,null,null)", [room, next, first]);
+    await expect(scalar("manage_advanced_task($1,'depend',$2,$3,null,null)", [room, first, next]))
+      .rejects.toMatchObject({ code: "22023" });
+    await expect(scalar("manage_advanced_task($1,'depend',$2,$3,null,null)", [room, first, task]))
+      .rejects.toMatchObject({ code: "22023" });
+    await scalar("manage_advanced_task($1,'repeat',$2,null,7,(now() at time zone 'Asia/Jakarta')::date)", [room, first]);
+    await expect(scalar("generate_recurring_tasks()")).rejects.toMatchObject(denied);
+    await expect(scalar("consume_ocr_usage($1,$2)", [room, owner])).rejects.toMatchObject(denied);
+    await db.exec("reset role; set role service_role");
+    expect(await scalar("generate_recurring_tasks()")).toBe(1);
+    expect(await scalar("generate_recurring_tasks()")).toBe(0);
+    expect(await scalar("consume_ocr_usage($1,$2)", [room, owner])).toBe(true);
+    expect(await scalar("consume_ocr_usage($1,$2)", [room, owner])).toBe(false);
+    await expect(scalar("consume_ocr_usage($1,$2)", [room, outsider])).rejects.toMatchObject(denied);
+    await login(owner);
+    expect((await scalar<Snapshot>("board_snapshot($1,$2)", [room, b])).tasks).toHaveLength(3);
+    await scalar("manage_advanced_task($1,'repeat',$2,null,7,(now() at time zone 'Asia/Jakarta')::date)", [room, first]);
+    await db.exec("reset role; set role service_role");
+    expect(await scalar("generate_recurring_tasks()")).toBe(0);
+    await db.exec("reset role; update workspace_plans set expires_at=now()-interval '1 day';");
+    await login(owner);
+    expect(await scalar("workspace_advanced_access($1)", [room])).toEqual({ plan: "free", features: [] });
+    expect(await scalar("finance_visible($1)", [room])).toBe(true);
+    expect(await scalar("advanced_financial_report($1)", [room])).toBeNull();
+    expect(await scalar("workspace_download($1)->'settlements'", [room])).toEqual([]);
+    await expect(scalar("manage_workspace_template($1,'use',$2,'Expired')", [room, template])).rejects.toMatchObject(denied);
+  });
+
+  it("checks deadline preferences and expiry when claiming existing push jobs", async () => {
+    await login(owner);
+    await scalar("save_notification_settings(true,true)");
+    await scalar("update_push_subscription($1,$2,$3,false)", [
+      "https://fcm.googleapis.com/synthetic-provider", "A".repeat(87), "A".repeat(22),
+    ]);
+    const current = uuid(), expired = uuid();
+    await db.exec("reset role");
+    await db.query(
+      "insert into notifications(id,workspace_id,member_id,task_id,kind,reminder_day) " +
+      "select v.id,w.id,m.id,$2,'deadline',(now() at time zone w.timezone)::date-v.age " +
+      "from workspaces w join workspace_members m on m.workspace_id=w.id " +
+      "cross join (values($3::uuid,0),($4::uuid,1)) v(id,age) where w.id=$1 and m.user_id=$5",
+      [ws, task, current, expired, owner],
+    );
+    await login(owner);
+    await scalar("save_notification_settings(false,true)");
+    await db.exec("reset role; set role service_role");
+    expect(await scalar("(select count(*)::integer from claim_push_deliveries())")).toBe(0);
+    await login(owner);
+    await scalar("save_notification_settings(true,true)");
+    await db.exec("reset role; set role service_role");
+    expect(await scalar("(select notification_id from claim_push_deliveries())")).toBe(current);
   });
 
 });

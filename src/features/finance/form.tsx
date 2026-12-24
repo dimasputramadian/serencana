@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, type ReactNode } from "react";
 import type { Download } from "../sync/projection";
 import { allocate, limit, rp, type Draft, type Expense } from "./model";
+import type { ReceiptSuggestion } from "../advanced/receipt";
+export type RenderReceiptReview = (apply: (suggestion: ReceiptSuggestion) => void) => ReactNode;
 export const field =
   "block w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-foreground";
 export const button =
@@ -13,6 +15,7 @@ export function ExpenseForm({
   save,
   cancel,
   busy,
+  receiptReview,
 }: {
   data: Download;
   actor: string;
@@ -21,6 +24,7 @@ export function ExpenseForm({
   save: (p: Draft) => void;
   cancel: () => void;
   busy: boolean;
+  receiptReview?: RenderReceiptReview;
 }) {
   const t = (a: string, b: string) => (id ? a : b);
   const members = data.members,
@@ -28,6 +32,9 @@ export function ExpenseForm({
   const [payer, setPayer] = useState(row?.payer_id ?? me.id),
     [mode, setMode] = useState<Draft["mode"]>(row?.mode ?? "equal");
   const [amount, setAmount] = useState(row?.amount_idr ?? 0);
+  const [title, setTitle] = useState(row?.title ?? "");
+  const [date, setDate] = useState(() => row?.spent_on ??
+    new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" }));
   const [selected, setSelected] = useState(
     row?.shares.map((s) => s.member_id) ?? members.map((m) => m.id),
   );
@@ -66,10 +73,10 @@ export function ExpenseForm({
         const fd = new FormData(event.currentTarget),
           get = (key: string) => String(fd.get(key) ?? "").trim();
         save({
-          title: get("title"),
+          title: title.trim(),
           category: get("category"),
           amount_idr: amount,
-          spent_on: get("date"),
+          spent_on: date,
           payer_id: payer,
           task_id: task || null,
           logistics_item_id: item || null,
@@ -78,6 +85,11 @@ export function ExpenseForm({
         });
       }}
     >
+      {receiptReview?.((suggestion) => {
+        if (suggestion.title) setTitle(suggestion.title);
+        if (suggestion.amount !== undefined) setAmount(suggestion.amount);
+        if (suggestion.date) setDate(suggestion.date);
+      })}
       <label>
         {t("Judul", "Title")}
         <input
@@ -86,7 +98,8 @@ export function ExpenseForm({
           maxLength={120}
           name="title"
           className={field}
-          defaultValue={row?.title}
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
         />
       </label>
       <label>
@@ -108,10 +121,8 @@ export function ExpenseForm({
           required
           name="date"
           type="date"
-          defaultValue={
-            row?.spent_on ??
-            new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" })
-          }
+          value={date}
+          onChange={(event) => setDate(event.target.value)}
         />
       </label>
       <label>

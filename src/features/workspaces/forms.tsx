@@ -75,7 +75,7 @@ export function Editor({actor,space}:Context){
       }}>{(Object.keys(templates) as (keyof typeof templates)[]).map(k=><option key={k} value={k}>{t(k)}</option>)}</select></label>
       <label>{t("icon")}<select className={field} name="icon" defaultValue={space?.icon}>{(Object.keys(icons) as (keyof typeof icons)[]).map(k=><option key={k} value={k}>{icons[k]} {t(k)}</option>)}</select></label>
     </div>
-    <fieldset><legend className="font-semibold">{t("modules")}</legend><p className="text-secondary-foreground">{t("later")}</p>
+    <fieldset><legend className="font-semibold">{t("modules")}</legend><p className="text-secondary-foreground">{t("budgetNeedsFinance")}</p>
       <div className="grid grid-cols-2 sm:grid-cols-3">{templates.hiking.map(k=><label key={k} className="flex min-h-11 items-center gap-2">
         <input type="checkbox" name="modules" value={k} checked={modules.includes(k)} onChange={e=>{
           const next=new Set(modules);

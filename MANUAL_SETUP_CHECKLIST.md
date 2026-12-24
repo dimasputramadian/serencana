@@ -29,6 +29,9 @@
 | 17 | `20261222000200_phase12_notifications_admin.sql` |
 | 18 | `20261223000100_phase14_room_codes.sql` |
 | 19 | `20261223000200_phase14_push_preferences.sql` |
+| 20 | `20261224000100_phase15_entitlements.sql` |
+| 21 | `20261224000200_phase15_templates_and_tasks.sql` |
+| 22 | `20261224000300_phase15_reports.sql` |
 
 ### 2. Variabel lingkungan aplikasi
 
@@ -56,7 +59,7 @@ Untuk uji lokal, `PLAYWRIGHT_PORT` opsional (default 3123). Aktifkan `PHASE02_LI
 3. Uji drag dengan keyboard dan layar sentuh, bahasa Indonesia/Inggris, tema gelap/terang, zoom 200%, reduced motion, dan lebar mulai 320 px. Coba browser Chrome, Edge, Firefox, Safari dan catat versi. Ambil hasil pengukuran LCP, INP, CLS dan propagasi realtime pada jaringan yang dicatat.
 4. Instal dari Chrome Android dan Safari iOS di perangkat asli. Unduh ruang kerja, matikan jaringan, tutup dan buka PWA, edit tugas dan catat pengeluaran, lalu sambungkan kembali. Uji dua tab, konflik versi, revokasi saat offline, penyimpanan penuh/tergusur dan pindah akun. Gunakan data sintetis di semua pengujian.
 5. Uji semua mode split, sisa Rp1, expense yang tertaut task dan logistik, pengulangan permintaan, dua settlement paralel, dan hanya penerima yang dapat mengonfirmasi. Periksa saldo berjumlah nol dan konfirmasi offline ditolak. Uji bukti transfer dan batas arsip. Lakukan pemulihan cadangan di proyek terpisah dan simpan bukti.
-6. Sebelum rilis, setujui domain dan merek, identitas operator, kontak bantuan, retensi dan penghapusan, respons insiden, serta kriteria monitoring. Periksa semua gate di laporan akhir. Promosikan commit yang disetujui hanya setelah izin peluncuran.
+6. Sebelum rilis, setujui domain dan merek, identitas operator, kontak bantuan, retensi dan penghapusan, respons insiden, serta kriteria monitoring. Periksa semua gate di laporan akhir. Operator bisa menjalankan `vercel deploy --prod --skip-domain` dari commit yang disetujui untuk menyiapkan build dengan konfigurasi Production. Setelah verifikasi dan izin peluncuran, jalankan `vercel promote <url-deployment>` untuk mengarahkan domain. [Promosi deployment Vercel](https://vercel.com/docs/deployments/promoting-a-deployment)
 7. Setelah persetujuan promosi, jalankan smoke di URL produksi yang tercatat. Periksa HTTPS, `/api/health`, landing, login, pemulihan email, ruang privat, rute utama, dan service worker dengan akun khusus verifikasi. Gunakan data sintetis dan periksa log yang telah disamarkan. Catat URL, commit, waktu, migration state, hasil, dan penanggung jawab.
 8. Jika smoke gagal, hentikan promosi/tugas Cron terkait bila perlu. Di Vercel pilih deployment kompatibel sebelumnya untuk rollback. Tinjau kompatibilitas skema dan service worker sebelum mengaktifkan penulisan finansial. Pertahankan riwayat dan audit, lalu perbaiki skema dengan migrasi lanjutan yang direview. Jangan hapus tabel berisi data. Ulangi smoke dan periksa hasil restore jika insiden melibatkan data. [Rollback di Vercel](https://vercel.com/docs/instant-rollback)
 
@@ -103,3 +106,34 @@ Untuk uji lokal, `PLAYWRIGHT_PORT` opsional (default 3123). Aktifkan `PHASE02_LI
    ```
 
 3. Periksa riwayat job dan status HTTP tanpa menyalin header, isi Vault, atau endpoint push pengguna. Uji penolakan tanpa token, deduplikasi deadline, retry, dan preferensi. Pasang langganan pada perangkat asli, picu tugas sintetis, pastikan notifikasi tampil tanpa data privat dan membuka inbox setelah login. Uji penolakan izin, pencabutan langganan, serta rotasi kunci di staging. Penerimaan oleh layanan push dan tampilan di perangkat dicatat terpisah.
+
+## Opsional — Uji fitur lanjutan di staging
+
+Paket awal setiap workspace adalah Gratis. Seluruh flag lanjutan mulai dalam keadaan mati. Harga, pembayaran, dan pemberian premium untuk pelanggan memerlukan keputusan tersendiri. Langkah ini menggunakan workspace sintetis dan akses SQL Editor tepercaya.
+
+1. Untuk menguji, pilih flag yang dibutuhkan dalam tabel `public.advanced_feature_flags` dan ubah `enabled` menjadi `true`. Pilihan `feature` adalah `reports`, `receipt_ocr`, `templates`, `dependencies`, dan `recurrence`. Pertahankan `premium_only=true` untuk pilot terbatas.
+2. Untuk workspace pilot, masukkan UUID yang benar ke `public.workspace_plans.workspace_id`, set `plan='premium'`, dan tentukan `expires_at` sesuai masa uji. Gunakan tanggal UTC dengan zona eksplisit. Uji bahwa akun nonanggota dan viewer tidak bisa menjalankan mutasi terlarang. Setelah uji, matikan flag atau biarkan masa pilot berakhir. Cek riwayat pengeluaran dan pelunasan masih bisa dipakai oleh anggota berwenang.
+3. Laporan memerlukan modul Keuangan. Uji laporan tanpa data, periode inklusif, agregat kategori/bulan, perbandingan anggaran, unduhan PDF banyak halaman, dan salin ringkasan WhatsApp. Periksa angka PDF dan ringkasan terhadap buku besar. Tanggal transaksi mengikuti tanggal pengeluaran, sedangkan pembaruan pelunasan difilter menurut tanggal UTC.
+4. Dari Fitur lanjutan, simpan dan pakai templat pada workspace sintetis. Periksa ikon, modul, kepemilikan, serta workspace baru yang kosong. Tambahkan dependensi antar tugas, periksa status prasyarat, dan coba membentuk siklus. Dependensi membantu perencanaan tanpa mengubah aturan pemindahan kartu Kanban.
+5. Jika menguji tugas berulang, aktifkan `pg_cron` dan jadwalkan di SQL Editor. Cek jadwal dari zona workspace, percobaan berulang, modul Papan mati, akses pembuat dicabut, dan kedaluwarsa paket. Untuk menghentikan job, nonaktifkan dari dashboard Cron. Tugas yang sudah terbentuk tetap berada di papan.
+
+   ```sql
+   select cron.schedule(
+     'serencana-recurring-tasks', '*/15 * * * *',
+     'select public.generate_recurring_tasks()'
+   );
+   ```
+
+### OCR struk
+
+- **Tanpa kredensial berbayar.** Aktifkan flag untuk pilot. Pemindaian lokal memakai `TextDetector` pada browser/perangkat yang mendukung. Pada browser lain, tempel teks hasil pemindaian perangkat atau isi draf secara manual. Kedua alur tetap memakai tombol tinjau sebelum pengeluaran dapat disimpan melalui formulir yang ada.
+- **Penyedia HTTPS opsional.** Siapkan endpoint yang menerima `POST` JPEG/PNG mentah hingga 2 MiB dengan autentikasi Bearer dan mengembalikan JSON `{"text":"hasil OCR"}`. Tetapkan kebijakan operator, pemrosesan, retensi dan penghapusan sebelum mengirim struk asli. Isi `monthly_limit` khusus baris `receipt_ocr` menggunakan batas uji yang disetujui. Kuota dihitung per workspace per bulan UTC untuk permintaan yang diteruskan ke penyedia, termasuk kegagalan penyedia setelah reservasi.
+- **Penyedia mandiri tanpa API berbayar.** Pasang Tesseract dan paket bahasa `ind` dan `eng` pada host yang Anda kelola, lalu verifikasi `tesseract --list-langs`. Siapkan token acak minimal 32 karakter melalui pengelola rahasia, masukkan ke environment proses, lalu jalankan `node scripts/receipt-ocr.mjs`. Proses mendengar di `127.0.0.1:8115` secara default. Publikasikan hanya path `/recognize` lewat reverse proxy HTTPS tepercaya dengan batas ukuran, waktu, dan sumber daya host. Gunakan akun sistem tanpa hak administrator. Uji dengan gambar sintetis. [Panduan CLI Tesseract](https://tesseract-ocr.github.io/tessdoc/Command-Line-Usage.html)
+
+| Variabel opsional | Sumber, kegunaan dan tujuan |
+|---|---|
+| `RECEIPT_OCR_URL` | URL HTTPS endpoint yang disetujui, termasuk path `/recognize` untuk adaptor mandiri. Isi `.env.local` atau environment server Vercel yang sesuai. |
+| `RECEIPT_OCR_TOKEN` | Token Bearer dari penyedia, atau token acak yang dipasang pada proses adaptor mandiri dan aplikasi. Isi `.env.local` atau variabel privat Vercel. |
+| `RECEIPT_OCR_PORT` | Port loopback adaptor mandiri bila berbeda dari 8115. Isi hanya pada environment host adaptor. |
+
+Jangan catat gambar, teks struk atau header autentikasi pada reverse proxy, Vercel atau penyedia. Uji JPEG/PNG valid, ukuran berlebih, kuota habis, timeout, hasil ambigu, dan penolakan akses antar-tenant. Pengguna harus memilih kirim ke penyedia, memeriksa hasil, lalu menyimpan pengeluaran sendiri.

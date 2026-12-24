@@ -47,8 +47,9 @@ test("workspace creation, bilingual navigation, invite, join and lifecycle",asyn
     if(width<1024) await page.getByRole("button",{name:/Navigation/}).click();
   }
   await page.getByRole("link",{name:"Members",exact:true}).click();
-  await button("Create link").click();
-  const link=await page.locator("input[readonly]").inputValue({timeout:15000});
+  await button("Create invitation").click();
+  const link=await page.getByLabel(/Copy now/).inputValue({timeout:15000});
+  await expect(page.getByLabel("Room code")).toHaveValue(/^(?:[0-9A-F]{4}-){3}[0-9A-F]{4}$/);
   const peer=await browser.newPage({viewport:{width:320,height:740}});
   try{
     await login(peer,1);
@@ -57,7 +58,7 @@ test("workspace creation, bilingual navigation, invite, join and lifecycle",asyn
     await expect(peer.getByRole("heading",{name:/Phase 03D/})).toBeVisible({timeout:15000});
     await peer.goto(base+"/members");
     await expect(peer.getByText(/Tester 0/)).toBeVisible();
-    await expect(peer.getByRole("button",{name:"Buat tautan"})).toHaveCount(0);
+    await expect(peer.getByRole("button",{name:"Buat undangan"})).toHaveCount(0);
     expect(await peer.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }finally{await peer.close();}
   await page.goto(base+"/settings");

@@ -6,7 +6,7 @@ import {
   type ExpenseCommand,
   type Draft,
 } from "./model";
-import { ExpenseForm, field, button } from "./form";
+import { ExpenseForm, field, button, type RenderReceiptReview } from "./form";
 import type { Download } from "../sync/projection";
 export function Expenses({
   data,
@@ -17,6 +17,7 @@ export function Expenses({
   send,
   receipts,
   offlineReceipt,
+  receiptReview,
   children,
 }: {
   data: Download;
@@ -27,6 +28,7 @@ export function Expenses({
   send: (cmd: ExpenseCommand) => Promise<void>;
   receipts?: (expense: Expense, own: boolean) => ReactNode;
   offlineReceipt?: (expense: Expense) => ReactNode;
+  receiptReview?: RenderReceiptReview;
   children?: ReactNode;
 }) {
   const t = (a: string, b: string) => (id ? a : b),
@@ -133,11 +135,13 @@ export function Expenses({
       )}
       {editable && form !== undefined && (
         <ExpenseForm
+          key={form?.id ?? "new"}
           data={data}
           actor={actor}
           row={form}
           id={id}
           busy={busy || blocked || (!online && !!form)}
+          receiptReview={form === null && !blocked ? receiptReview : undefined}
           cancel={() => setForm(undefined)}
           save={(p) => submit(p, form)}
         />
