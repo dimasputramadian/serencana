@@ -120,31 +120,6 @@ describe.sequential("Phase 04 PostgreSQL", () => {
     await db.close();
   });
 
-  it("shares invite expiry and use limits across the room code and link and persists failed code attempts", async () => {
-    await login(owner);
-    const expires = new Date(Date.now() + 60_000).toISOString();
-    const invite = await scalar<{ token: string; code: string }>(
-      "create_workspace_invite_with_code($1,'viewer',$2,1)", [foreign, expires],
-    );
-    await login(viewer);
-    await expect(scalar("create_workspace_invite_with_code($1,'member',$2,1)", [foreign, expires]))
-      .rejects.toMatchObject(denied);
-    await login(outsider);
-    await expect(scalar("(select count(*) from room_code_attempts)")).rejects.toMatchObject(denied);
-    for (let i = 0; i < 5; i++) {
-      expect(await scalar("accept_workspace_room_code('invalid')")).toEqual({ error: "invalid" });
-    }
-    expect(await scalar("accept_workspace_room_code($1)", [invite.code])).toEqual({ error: "rateLimited" });
-    await db.exec("reset role; update public.room_code_attempts set window_started_at = now() - interval '16 minutes'");
-    await login(outsider);
-    expect(await scalar("accept_workspace_room_code($1)", [invite.code.toLowerCase()])).toEqual({ workspace: foreign });
-    await login(member);
-    await expect(scalar("accept_workspace_invite($1)", [invite.token])).rejects.toMatchObject({ code: "22023" });
-    expect(await scalar("accept_workspace_room_code($1)", [invite.code])).toEqual({ error: "invalid" });
-    await db.exec("reset role");
-    await db.query("update public.workspace_members set status='removed', left_or_removed_at=now() where workspace_id=$1 and user_id=$2", [foreign, outsider]);
-  });
-
   it("creates boards atomically and restricts column management", async () => {
     await login(member);
     await expect(
@@ -837,4 +812,32 @@ describe.sequential("Phase 04 PostgreSQL", () => {
     ).rejects.toMatchObject(denied);
     expect((await snapshot()).board.name).toBe("Board");
   });
+  it("shares invite expiry and use limits across the room code and link and persists failed code attempts", async () => {
+    const joiner = uuid();
+    await db.exec("reset role");
+    await db.query("insert into auth.users values($1,$2, '{}')", [joiner, joiner + "@example.com"]);
+    await login(owner);
+    const expires = new Date(Date.now() + 60_000).toISOString();
+    const invite = await scalar<{ token: string; code: string }>(
+      "create_workspace_invite_with_code($1,'viewer',$2,1)", [foreign, expires],
+    );
+    await login(viewer);
+    await expect(scalar("create_workspace_invite_with_code($1,'member',$2,1)", [foreign, expires]))
+      .rejects.toMatchObject(denied);
+    await login(joiner);
+    await expect(scalar("(select count(*) from room_code_attempts)")).rejects.toMatchObject(denied);
+    for (let i = 0; i < 5; i++) {
+      expect(await scalar("accept_workspace_room_code('invalid')")).toEqual({ error: "invalid" });
+    }
+    expect(await scalar("accept_workspace_room_code($1)", [invite.code])).toEqual({ error: "rateLimited" });
+    await db.exec("reset role; update public.room_code_attempts set window_started_at = now() - interval '16 minutes'");
+    await login(joiner);
+    expect(await scalar("accept_workspace_room_code($1)", [invite.code.toLowerCase()])).toEqual({ workspace: foreign });
+    await login(member);
+    await expect(scalar("accept_workspace_invite($1)", [invite.token])).rejects.toMatchObject({ code: "22023" });
+    expect(await scalar("accept_workspace_room_code($1)", [invite.code])).toEqual({ error: "invalid" });
+    await db.exec("reset role");
+    await db.query("update public.workspace_members set status='removed', left_or_removed_at=now() where workspace_id=$1 and user_id=$2", [foreign, joiner]);
+  });
+
 });
