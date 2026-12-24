@@ -22,10 +22,13 @@ Reporting, PDF, WhatsApp summaries, receipt review, reusable workspace templates
 
 | Check | Evidence |
 |---|---|
+| Lint, typecheck and production build | Passed on Windows with Node 24.24.0. |
 | Unit and component | 40/40 passed on Node 24, including exact report arithmetic, PDF structure, and explicit OCR review. |
 | Embedded PostgreSQL | 16/16 passed. Covers role, tenant and plan isolation, existing finance after expiry, cycle rejection, template and schedule replay, OCR quota and queued deadline preferences. |
 | OCR adapter HTTP smoke | Loopback verified 401 without authorization, 415 for unsupported content type, and 413 for oversized input. |
-| Linux check suite | See [Phase 15 GitHub Actions](https://github.com/dimasputramadian/serencana/actions?query=branch%3Afeature%2Fphase-15-advanced), including Node 24 build, isolated PostgreSQL concurrency and Chromium. |
+| Chromium | 29 scenarios passed and six hosted Auth/workspace scenarios were skipped. Axe and responsive checks ran on selected public routes. |
+| Local performance sample | Cold Chromium login DOM ready in 130 ms, 14,218 document transfer bytes and 15 script resources. The offline workspace bundle measured 111.35 kB gzip. |
+| Linux check suite | [Phase 15 CI for 69f94a2](https://github.com/dimasputramadian/serencana/actions/runs/51671660027) covers Node 24 build, isolated PostgreSQL concurrency and Chromium. |
 
 ## New migration files
 
