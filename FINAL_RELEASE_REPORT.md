@@ -24,7 +24,7 @@ Reporting, PDF, WhatsApp summaries, receipt review, reusable workspace templates
 |---|---|
 | Lint, typecheck and production build | Passed on Windows with Node 24.24.0. |
 | Unit and component | 40/40 passed on Node 24, including exact report arithmetic, PDF structure, and explicit OCR review. |
-| Embedded PostgreSQL | 16/16 passed. Covers role, tenant and plan isolation, existing finance after expiry, cycle rejection, template and schedule replay, OCR quota and queued deadline preferences. |
+| Embedded PostgreSQL | 17/17 passed after the Realtime follow-up. Covers role, tenant and plan isolation, existing finance after expiry, cycle rejection, template and schedule replay, a single Realtime signal per recurring occurrence, calendar and document validation, OCR quota, and queued deadline preferences. |
 | OCR adapter HTTP smoke | Loopback verified 401 without authorization, 415 for unsupported content type, and 413 for oversized input. |
 | Chromium | 29 scenarios passed and six hosted Auth/workspace scenarios were skipped. Axe and responsive checks ran on selected public routes. |
 | Local performance sample | Cold Chromium login DOM ready in 130 ms, 14,218 document transfer bytes and 15 script resources. The offline workspace bundle measured 111.35 kB gzip. |
@@ -39,6 +39,7 @@ Apply in this order after the Phase 11 and 12 migrations. Confirm the actual his
 3. `20261224000100_phase15_entitlements.sql`
 4. `20261224000200_phase15_templates_and_tasks.sql`
 5. `20261224000300_phase15_reports.sql`
+6. `20261225000100_phase15_recurring_task_realtime.sql`
 
 ## Open acceptance checklist
 

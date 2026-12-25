@@ -756,6 +756,38 @@ describe.sequential("Phase 04 PostgreSQL", () => {
     expect(await scalar("workspace_download($1)", [room])).toBeNull();
   });
 
+  it("validates calendar dates, budget scopes and private workspace documents", async () => {
+    await login(owner);
+    const room = await scalar(
+      "save_workspace(null,0,'create','Productivity QA',null,'custom','home',array['calendar','finance','budget','files'])",
+    );
+    const write = (payload: object) => scalar("productivity_write($1)", [JSON.stringify({
+      workspaceId: room, accountId, operationId: uuid(), entityId: uuid(),
+      action: "productivity.create", baseVersion: 0, payload,
+    })]);
+    await expect(write({ module_key: "calendar", title: "Invalid date", event_on: "infinity" }))
+      .rejects.toMatchObject({ code: "23514" });
+    const event = await write({ module_key: "calendar", title: "Team check-in", event_on: "2026-12-25" });
+    await write({ module_key: "budget", title: "Gear budget", category: "Gear", amount_idr: 160001 });
+    await expect(write({ module_key: "budget", title: "Duplicate scope", category: "gear", amount_idr: 1 }))
+      .rejects.toMatchObject({ code: "23505" });
+    expect(await scalar("(select event_on::text from productivity_entries where id=$1)", [event]))
+      .toBe("2026-12-25");
+
+    const id = uuid(), filename = id + "-file.pdf", path = room + "/document/" + filename;
+    await db.query("insert into storage.objects values('workspace-files',$1,auth.uid()::text)", [path]);
+    await scalar("manage_document($1,$2,$3,'Meeting notes','Planning',false)", [room, id, filename]);
+    expect(await scalar("(select title from workspace_documents where id=$1)", [id])).toBe("Meeting notes");
+    expect(await scalar("(select count(*)::integer from storage.objects where name=$1)", [path])).toBe(1);
+    await login(outsider);
+    expect(await scalar("(select count(*)::integer from workspace_documents where id=$1)", [id])).toBe(0);
+    expect(await scalar("(select count(*)::integer from storage.objects where name=$1)", [path])).toBe(0);
+    await expect(scalar("manage_document($1,$2,null,null,null,true)", [room, id])).rejects.toMatchObject(denied);
+    await login(owner);
+    await scalar("manage_document($1,$2,null,null,null,true)", [room, id]);
+    expect(await scalar("(select count(*)::integer from storage.objects where name=$1)", [path])).toBe(0);
+  });
+
   it("keeps platform administration and push delivery separate from tenant privileges", async () => {
     await login(viewer);
     await expect(scalar("platform_overview()")).rejects.toMatchObject(denied);
@@ -883,6 +915,7 @@ describe.sequential("Phase 04 PostgreSQL", () => {
     await scalar("manage_advanced_task($1,'repeat',$2,null,7,(now() at time zone 'Asia/Jakarta')::date)", [room, first]);
     await expect(scalar("generate_recurring_tasks()")).rejects.toMatchObject(denied);
     await expect(scalar("consume_ocr_usage($1,$2)", [room, owner])).rejects.toMatchObject(denied);
+    const beforeGeneration = await scalar<string>("workspace_download($1)->>'revision'", [room]);
     await db.exec("reset role; set role service_role");
     expect(await scalar("generate_recurring_tasks()")).toBe(1);
     expect(await scalar("generate_recurring_tasks()")).toBe(0);
@@ -891,9 +924,13 @@ describe.sequential("Phase 04 PostgreSQL", () => {
     await expect(scalar("consume_ocr_usage($1,$2)", [room, outsider])).rejects.toMatchObject(denied);
     await login(owner);
     expect((await scalar<Snapshot>("board_snapshot($1,$2)", [room, b])).tasks).toHaveLength(3);
+    const afterGeneration = await scalar<string>("workspace_download($1)->>'revision'", [room]);
+    expect(BigInt(afterGeneration)).toBe(BigInt(beforeGeneration) + BigInt(1));
     await scalar("manage_advanced_task($1,'repeat',$2,null,7,(now() at time zone 'Asia/Jakarta')::date)", [room, first]);
     await db.exec("reset role; set role service_role");
     expect(await scalar("generate_recurring_tasks()")).toBe(0);
+    await login(owner);
+    expect(await scalar("workspace_download($1)->>'revision'", [room])).toBe(afterGeneration);
     await db.exec("reset role; update workspace_plans set expires_at=now()-interval '1 day';");
     await login(owner);
     expect(await scalar("workspace_advanced_access($1)", [room])).toEqual({ plan: "free", features: [] });

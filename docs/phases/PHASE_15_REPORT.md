@@ -6,6 +6,7 @@
 - Opt-in receipt OCR can use the browser detector or a configured HTTPS provider, with a Tesseract adapter available for self-hosting. Pasted text is a fallback. Reviewed suggestions only populate the existing expense draft. Its normal save flow validates the allocation, members and amount.
 - Owner and admin can save a workspace’s icon and enabled modules as a reusable template. Each workspace created from it starts with the creator as owner and no copied content or plan entitlement.
 - Task dependencies are planning links with prerequisite status and cycle prevention. They preserve existing Kanban move behavior. Recurrence supports a 1–365 day interval in the workspace timezone. The job creates a task using the current source title, description, priority and scheduled due date. Each date produces at most one occurrence. Schedules pause when the module, creator or entitlement is no longer eligible.
+- Each generated occurrence advances the workspace revision through the existing Realtime signal. Retrying an already generated date leaves the revision unchanged.
 - Free and Premium are workspace entitlements maintained by a trusted operator. All advanced flags are off initially. The external OCR request path reserves a monthly usage unit transactionally. Finance history and settlement use their existing authorization rules.
 
 ## Setup and release gate

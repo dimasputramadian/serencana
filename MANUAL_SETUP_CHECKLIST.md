@@ -32,6 +32,7 @@
 | 20 | `20261224000100_phase15_entitlements.sql` |
 | 21 | `20261224000200_phase15_templates_and_tasks.sql` |
 | 22 | `20261224000300_phase15_reports.sql` |
+| 23 | `20261225000100_phase15_recurring_task_realtime.sql` |
 
 ### 2. Variabel lingkungan aplikasi
 
